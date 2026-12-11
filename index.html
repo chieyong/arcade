@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Arcadekast</title>
+<meta name="claude:search" content="Startmenu van een verzameling klassieke spelletjes voor de telefoon: Pong, Airhockey en Lichtspoor. Elk spel speel je tegen de computer of met twee spelers op één scherm. Donkere pagina met drie grote spelkaarten.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f0b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f0b2a;--ink:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1{font:800 clamp(32px,9vw,48px)/1.05 Orbitron,system-ui,sans-serif;text-align:center;margin:12px 0 4px}
+p.sub{text-align:center;opacity:.7;margin:0 0 24px}
+main{max-width:720px;margin:0 auto;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+a.card{display:grid;grid-template-rows:auto auto auto;border-radius:18px;overflow:hidden;color:inherit;text-decoration:none;background:#1b1446;border:2px solid transparent}
+a.card:hover,a.card:focus-visible{border-color:#fff;outline:none}
+a.card:active{transform:scale(.98)}
+a.card svg{display:block;width:100%;height:auto}
+a.card b{font:800 20px Orbitron,system-ui,sans-serif;padding:12px 14px 2px}
+a.card span{padding:0 14px 14px;opacity:.75;font-size:14px}
+</style>
+</head>
+<body>
+<h1>Arcadekast</h1>
+<p class="sub">Klassiekers voor 1 of 2 spelers op één scherm</p>
+<main id="list"></main>
+<script>
+{
+const games=[
+  {href:'pong.html',name:'Pong',info:'Helden of klassiek · eerste tot 7',bg:'#e4472b',
+   art:'<rect x="0" y="0" width="300" height="150" fill="#ffcf1f"/><rect x="20" y="15" width="260" height="120" fill="#182456" stroke="#111" stroke-width="4"/><rect x="40" y="45" width="10" height="45" rx="5" fill="#35d0ff" stroke="#111" stroke-width="2"/><rect x="250" y="60" width="10" height="45" rx="5" fill="#ff6a2b" stroke="#111" stroke-width="2"/><circle cx="170" cy="70" r="8" fill="#fff" stroke="#111" stroke-width="2"/><line x1="150" y1="20" x2="150" y2="130" stroke="rgba(255,255,255,.2)" stroke-width="3" stroke-dasharray="8 8"/>'},
+  {href:'airhockey.html',name:'Airhockey',info:'Slagstok en puck · eerste tot 7',
+   art:'<rect width="300" height="150" fill="#0b1a33"/><rect x="25" y="12" width="250" height="126" rx="18" fill="#f3f6fa" stroke="#16335f" stroke-width="8"/><line x1="150" y1="16" x2="150" y2="134" stroke="#e63946" stroke-width="3"/><circle cx="150" cy="75" r="28" fill="none" stroke="#e63946" stroke-width="3"/><circle cx="105" cy="90" r="17" fill="#e63946"/><circle cx="105" cy="90" r="7" fill="#b52a35"/><circle cx="215" cy="55" r="17" fill="#1d6fe0"/><circle cx="215" cy="55" r="7" fill="#1553ab"/><circle cx="160" cy="68" r="9" fill="#15171c"/>'},
+  {href:'lichtspoor.html',name:'Lichtspoor',info:'Ontwijk de sporen · eerste tot 5',
+   art:'<rect width="300" height="150" fill="#160f3d"/><path d="M30 130 V90 H140 V40 H200" fill="none" stroke="#ff8a1f" stroke-width="12" opacity=".2"/><path d="M30 130 V90 H140 V40 H200" fill="none" stroke="#ff8a1f" stroke-width="5"/><path d="M280 20 V70 H170 V110 H110" fill="none" stroke="#2fe0ff" stroke-width="12" opacity=".2"/><path d="M280 20 V70 H170 V110 H110" fill="none" stroke="#2fe0ff" stroke-width="5"/><circle cx="200" cy="40" r="5" fill="#fff"/><circle cx="110" cy="110" r="5" fill="#fff"/>'}
+];
+document.getElementById('list').innerHTML=games.map(g=>`<a class="card" href="${g.href}"><svg viewBox="0 0 300 150" aria-hidden="true">${g.art}</svg><b>${g.name}</b><span>${g.info}</span></a>`).join('');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

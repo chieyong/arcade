@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Airhockey</title>
+<meta name="claude:search" content="Een speelbaar airhockeyspel voor de telefoon. Je schuift een rode slagstok over je eigen helft van een witte airhockeytafel en probeert de puck in het doel van de tegenstander te slaan, tegen de computer of met twee spelers op één scherm. Eerste tot 7 wint.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f0b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#0b1a33;--ink:#fff;--red:#e63946;--blue:#1d6fe0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.3 "Exo 2",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:max(8px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="back" href="./" style="position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;z-index:5;min-height:44px;display:flex;align-items:center;padding:0 6px;color:inherit;font:600 15px system-ui,sans-serif;text-decoration:none;opacity:.8">‹ Menu</a>
+<style>
+h1{font-size:clamp(28px,7vw,40px);font-weight:800;margin:2px 0 8px;line-height:1.05;font-style:italic}
+#wrap{flex:1;width:100%;max-width:700px;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;pointer-events:none;padding:20px}
+#msg div{background:rgba(11,26,51,.92);border-radius:16px;padding:20px 26px;display:grid;gap:8px;max-width:320px}
+#msg b{font-size:clamp(26px,6vw,34px);font-weight:800;font-style:italic}
+#msg span{font-size:16px}#msg small{font-size:14px;opacity:.75}
+#bar{display:flex;gap:8px;margin-top:10px;width:100%;max-width:480px}
+button{flex:1 1 0;font:600 clamp(14px,3.8vw,16px) "Exo 2",system-ui,sans-serif;min-height:44px;padding:0 4px;border:0;border-radius:10px;background:#fff;color:var(--bg);cursor:pointer;white-space:nowrap}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+<h1>Airhockey</h1>
+<div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
+<div id="bar"><button id="mode">1 speler</button><button id="lvl">Normaal</button><button id="snd">Geluid</button><button id="pause">Pauze</button></div>
+<script>
+{
+const W=460,H=800,PR=20,MR=34,GW=170,WIN=7,MAXV=26,SUB=4;
+const COL=['#e63946','#1d6fe0'];
+const LV=[['Makkelijk',4.5],['Normaal',7.5],['Moeilijk',11]];
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
+let two=false,lv=1,sound=true,state='ready',paused=false,scale=1,ox=0,oy=0,dpr=1;
+let M,pk,score=[0,0],wait=0,flash=0,flashWho=0,tg=[null,null],ptr={},keys={},ac=null,lastHit=0;
+function place(){M=[{x:W/2,y:H-110,vx:0,vy:0},{x:W/2,y:110,vx:0,vy:0}];tg=[null,null]}
+place();pk={x:W/2,y:H/2,vx:0,vy:0};
+function resize(){
+  const r=wrap.getBoundingClientRect();dpr=devicePixelRatio||1;
+  cv.width=r.width*dpr;cv.height=r.height*dpr;
+  scale=Math.min(r.width/(W+34),r.height/(H+34));
+  ox=(r.width-W*scale)/2;oy=(r.height-H*scale)/2;
+}
+const ro=new ResizeObserver(()=>{resize();draw()});ro.observe(wrap);
+function beep(f,t=.05,type='triangle',v=.08){
+  if(!sound)return;
+  try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}
+}
+function start(){score=[0,0];place();pk={x:W/2,y:H/2,vx:0,vy:0};wait=30;state='play';paused=false;msg.innerHTML='';beep(520,.15)}
+function lim(i,p){
+  p.x=Math.max(MR,Math.min(W-MR,p.x));
+  p.y=i?Math.max(MR,Math.min(H/2-MR,p.y)):Math.max(H/2+MR,Math.min(H-MR,p.y));
+  return p;
+}
+function cpuTarget(){
+  const m=M[1];
+  if(pk.y<H/2-PR){
+    if(pk.y>m.y+8)return{x:pk.x+(pk.x-W/2)*.08,y:pk.y-4};       // aanvallen: duw de puck omlaag
+    return{x:pk.x+(pk.x<W/2?1:-1)*(MR+PR),y:pk.y-MR-PR};          // eromheen naar achteren
+  }
+  return{x:W/2+(pk.x-W/2)*.45,y:105};                               // verdedigen voor het doel
+}
+function goal(who){
+  score[who]++;flash=40;flashWho=who;beep(who?220:880,.4,'square',.06);
+  if(score[who]>=WIN){state='over';endMsg(who);return}
+  place();pk={x:W/2,y:who?H*.68:H*.32,vx:0,vy:0};wait=45;
+}
+function step(){
+  // doelen per slagstok bepalen
+  const nt=[0,1].map(i=>{
+    const m=M[i];
+    if(i===1&&!two)return cpuTarget();
+    let t=tg[i]?{...tg[i]}:{x:m.x,y:m.y};
+    const k=i?['KeyA','KeyD','KeyW','KeyS']:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+    const kk=two?k:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+    if(i===0||two){if(keys[kk[0]])t.x=m.x-12;if(keys[kk[1]])t.x=m.x+12;if(keys[kk[2]])t.y=m.y-12;if(keys[kk[3]])t.y=m.y+12}
+    return t;
+  });
+  const from=M.map(m=>({x:m.x,y:m.y}));
+  const to=M.map((m,i)=>{
+    const t=lim(i,nt[i]),dx=t.x-m.x,dy=t.y-m.y,d=Math.hypot(dx,dy),mx=(i===1&&!two)?LV[lv][1]:60,s=d>mx?mx/d:1;
+    return lim(i,{x:m.x+dx*s,y:m.y+dy*s});
+  });
+  M.forEach((m,i)=>{m.vx=to[i].x-from[i].x;m.vy=to[i].y-from[i].y});
+  for(let s=1;s<=SUB;s++){
+    M.forEach((m,i)=>{m.x=from[i].x+m.vx*s/SUB;m.y=from[i].y+m.vy*s/SUB});
+    if(wait>0)continue;
+    pk.x+=pk.vx/SUB;pk.y+=pk.vy/SUB;
+    for(const m of M){
+      const dx=pk.x-m.x,dy=pk.y-m.y,d=Math.hypot(dx,dy),mn=PR+MR;
+      if(d<mn&&d>0){
+        const nx=dx/d,ny=dy/d;pk.x=m.x+nx*mn;pk.y=m.y+ny*mn;
+        const dot=(pk.vx-m.vx)*nx+(pk.vy-m.vy)*ny;
+        if(dot<0){pk.vx-=1.85*dot*nx;pk.vy-=1.85*dot*ny;const sp=Math.hypot(pk.vx,pk.vy);if(Date.now()-lastHit>60){beep(300+sp*18,.05);lastHit=Date.now()}}
+      }
+    }
+    if(M.every(m=>Math.hypot(pk.x-m.x,pk.y-m.y)<PR+MR+1)){pk.vx+=pk.x<W/2?-3:3}
+    const inMouth=Math.abs(pk.x-W/2)<GW/2-PR*.4;
+    if(pk.x<PR){pk.x=PR;pk.vx=Math.abs(pk.vx)*.9;beep(180,.03)}
+    if(pk.x>W-PR){pk.x=W-PR;pk.vx=-Math.abs(pk.vx)*.9;beep(180,.03)}
+    if(!inMouth&&pk.y<PR){pk.y=PR;pk.vy=Math.abs(pk.vy)*.9;beep(180,.03)}
+    if(!inMouth&&pk.y>H-PR){pk.y=H-PR;pk.vy=-Math.abs(pk.vy)*.9;beep(180,.03)}
+    if(pk.y<-PR){goal(0);return}
+    if(pk.y>H+PR){goal(1);return}
+  }
+  if(wait>0)wait--;
+  const sp=Math.hypot(pk.vx,pk.vy);if(sp>MAXV){pk.vx*=MAXV/sp;pk.vy*=MAXV/sp}
+  pk.vx*=.993;pk.vy*=.993;
+}
+function circle(x,y,r,f){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=f;ctx.fill()}
+function mallet(m,c){
+  circle(m.x+3,m.y+5,MR,'rgba(0,0,0,.18)');
+  circle(m.x,m.y,MR,c);
+  circle(m.x,m.y,MR-7,'rgba(255,255,255,.22)');
+  circle(m.x,m.y,15,c);
+  circle(m.x-4,m.y-5,5,'rgba(255,255,255,.45)');
+}
+function draw(){
+  const r=wrap.getBoundingClientRect();
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
+  // rand en tafel
+  ctx.beginPath();ctx.roundRect(-16,-16,W+32,H+32,38);ctx.fillStyle=flash>0&&(flash>>2)%2?COL[flashWho]:'#16335f';ctx.fill();
+  ctx.fillStyle='#050d1c';ctx.fillRect(W/2-GW/2,-16,GW,17);ctx.fillRect(W/2-GW/2,H-1,GW,17);
+  ctx.beginPath();ctx.roundRect(0,0,W,H,24);ctx.fillStyle='#f3f6fa';ctx.fill();
+  ctx.fillStyle='#d9e0ea';for(let x=25;x<W;x+=25)for(let y=25;y<H;y+=25)ctx.fillRect(x-1,y-1,2,2);
+  ctx.lineWidth=4;ctx.strokeStyle=COL[0];
+  ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+  ctx.beginPath();ctx.arc(W/2,H/2,62,0,7);ctx.stroke();
+  ctx.strokeStyle=COL[1];
+  ctx.beginPath();ctx.arc(W/2,0,GW/2+14,0,Math.PI);ctx.stroke();
+  ctx.beginPath();ctx.arc(W/2,H,GW/2+14,Math.PI,2*Math.PI);ctx.stroke();
+  // stand: elke speler leest zijn eigen getal
+  ctx.font='800 italic 64px "Exo 2",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='rgba(230,57,70,.25)';ctx.fillText(score[0],W-62,H/2+58);
+  ctx.save();ctx.translate(W-62,H/2-58);if(two)ctx.rotate(Math.PI);ctx.fillStyle='rgba(29,111,224,.25)';ctx.fillText(score[1],0,0);ctx.restore();
+  ctx.font='600 15px "Exo 2",sans-serif';ctx.fillStyle='rgba(11,26,51,.35)';ctx.textAlign='left';
+  ctx.fillText(two?'SPELER 1':'JIJ',18,H/2+22);
+  ctx.save();ctx.translate(18,H/2-22);if(two){ctx.rotate(Math.PI);ctx.textAlign='right'}ctx.fillText(two?'SPELER 2':'CPU',0,0);ctx.restore();
+  mallet(M[1],COL[1]);mallet(M[0],COL[0]);
+  if(!(wait>0&&(wait>>3)%2&&state==='play')){
+    circle(pk.x+2,pk.y+4,PR,'rgba(0,0,0,.2)');circle(pk.x,pk.y,PR,'#15171c');
+    ctx.lineWidth=2;ctx.strokeStyle='#3c424d';ctx.beginPath();ctx.arc(pk.x,pk.y,PR-6,0,7);ctx.stroke();
+  }
+  if(flash>0&&!paused)flash--;
+}
+function loop(){if(state==='play'&&!paused)step();draw();requestAnimationFrame(loop)}
+function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
+function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
+function intro(){show('Tik om te starten',two?'Ieder bestuurt zijn slagstok op de eigen helft':'Sleep je rode slagstok over je eigen helft','Eerste tot 7 wint')}
+function endMsg(w){show(two?'Speler '+(w+1)+' wint!':w?'Computer wint':'Jij wint!',score[0]+' – '+score[1],'Tik voor een revanche')}
+// invoer
+function toL(e){const r=wrap.getBoundingClientRect();return{x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale}}
+wrap.addEventListener('pointerdown',e=>{
+  if(state!=='play'){start();return}
+  if(paused){togglePause();return}
+  const p=toL(e),s=two&&p.y<H/2?1:0;ptr[e.pointerId]=s;tg[s]=p;
+  try{wrap.setPointerCapture(e.pointerId)}catch(x){}
+});
+wrap.addEventListener('pointermove',e=>{
+  const p=toL(e);
+  if(e.pointerType==='mouse'&&!e.buttons){if(p.y>H/2-80)tg[0]=p;return}
+  if(e.pointerId in ptr)tg[ptr[e.pointerId]]=p;
+});
+const up=e=>{delete ptr[e.pointerId]};
+wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{
+  if(/^Arrow|^Key[WASD]$/.test(e.code)){keys[e.code]=true;tg=[null,null];e.preventDefault()}
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();state!=='play'?start():togglePause()}
+});
+addEventListener('keyup',e=>{keys[e.code]=false});
+const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
+function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Verder':'Pauze';paused?show('Pauze','','Tik om verder te gaan'):msg.innerHTML=''}
+pb.onclick=togglePause;
+sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Geluid':'Stil'};
+lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
+mb.onclick=()=>{two=!two;mb.textContent=two?'2 spelers':'1 speler';lb.style.display=two?'none':'';state='ready';paused=false;pb.textContent='Pauze';score=[0,0];place();pk={x:W/2,y:H/2,vx:0,vy:0};intro()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+resize();intro();loop();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

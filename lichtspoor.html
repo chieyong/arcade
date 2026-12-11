@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Lichtspoor</title>
+<meta name="claude:search" content="Een lichtfietsen-spel voor de telefoon: twee voertuigen rijden over een raster en laten een gloeiend spoor achter. Wie als eerste tegen een muur of spoor botst, verliest de ronde. Speel tegen de computer of met twee spelers op één scherm door links of rechts te tikken op je eigen helft; eerste tot 5 rondes wint.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f0b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#0f0b2a;--ink:#fff;--p1:#ff8a1f;--p2:#2fe0ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.3 Orbitron,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:max(8px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="back" href="./" style="position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;z-index:5;min-height:44px;display:flex;align-items:center;padding:0 6px;color:inherit;font:600 15px system-ui,sans-serif;text-decoration:none;opacity:.8">‹ Menu</a>
+<style>
+h1{font-size:clamp(24px,6.5vw,36px);font-weight:800;margin:2px 0 8px;line-height:1.05;letter-spacing:1px}
+#wrap{flex:1;width:100%;max-width:700px;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:20px}
+#msg div{background:rgba(15,11,42,.9);border:2px solid rgba(255,255,255,.15);border-radius:14px;padding:18px 22px;display:grid;gap:8px;max-width:320px}
+#msg b{font-size:clamp(20px,5.5vw,28px);font-weight:800}
+#msg span{font:15px/1.4 system-ui,sans-serif}#msg small{font:13px/1.4 system-ui,sans-serif;opacity:.75}
+#bar{display:flex;gap:8px;margin-top:10px;width:100%;max-width:480px}
+button{flex:1 1 0;font:600 clamp(12px,3.4vw,14px) Orbitron,system-ui,sans-serif;min-height:44px;padding:0 4px;border:2px solid rgba(255,255,255,.35);border-radius:10px;background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
+button:active{background:rgba(255,255,255,.12)}
+button:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
+</style>
+<h1>Lichtspoor</h1>
+<div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
+<div id="bar"><button id="mode">1 speler</button><button id="lvl">Normaal</button><button id="snd">Geluid</button><button id="pause">Pauze</button></div>
+<script>
+{
+const C=30,R=46,WIN=5,STEP=72;
+const COL=['#ff8a1f','#2fe0ff'],NAME=['Oranje','Blauw'];
+const LV=[['Makkelijk',12,.06],['Normaal',120,.02],['Moeilijk',500,0]];
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
+let two=false,lv=1,sound=true,state='ready',paused=false,cs=10,ox=0,oy=0,dpr=1;
+let grid,P,score=[0,0],acc=0,last=0,booms=[],ac=null,roundWin=-1;
+function resize(){
+  const r=wrap.getBoundingClientRect();dpr=devicePixelRatio||1;
+  cv.width=r.width*dpr;cv.height=r.height*dpr;
+  cs=Math.min(r.width/C,r.height/R);
+  ox=(r.width-C*cs)/2;oy=(r.height-R*cs)/2;
+}
+const ro=new ResizeObserver(()=>{resize();draw()});ro.observe(wrap);
+function beep(f,t=.05,type='square',v=.05){
+  if(!sound)return;
+  try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}
+}
+function newRound(){
+  grid=new Uint8Array(C*R);booms=[];roundWin=-1;
+  P=[{x:C>>1,y:R-5,dx:0,dy:-1},{x:C>>1,y:4,dx:0,dy:1}].map((p,i)=>({...p,alive:true,q:[],path:[[p.x,p.y]]}));
+  P.forEach((p,i)=>grid[p.y*C+p.x]=i+1);
+  acc=-700;state='play';paused=false;msg.innerHTML='';beep(440,.12);
+}
+function start(){score=[0,0];newRound()}
+const free=(x,y)=>x>=0&&y>=0&&x<C&&y<R&&!grid[y*C+x];
+const turnL=d=>({dx:d.dy,dy:-d.dx}),turnR=d=>({dx:-d.dy,dy:d.dx});
+function room(x,y,max){
+  // vrije ruimte tellen vanaf (x,y), tot max vakjes
+  if(!free(x,y))return 0;
+  const seen=new Set([y*C+x]),st=[[x,y]];let n=0;
+  while(st.length&&n<max){const[a,b]=st.pop();n++;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=a+u,Y=b+v,k=Y*C+X;if(free(X,Y)&&!seen.has(k)){seen.add(k);st.push([X,Y])}}}
+  return n;
+}
+function cpu(p){
+  const [,depth,wobble]=LV[lv],opts=[{dx:p.dx,dy:p.dy,b:2},{...turnL(p),b:0},{...turnR(p),b:0}];
+  if(Math.random()<wobble)opts[0].b=-3;
+  let best=null,bs=-1;
+  for(const o of opts){const s=room(p.x+o.dx,p.y+o.dy,depth)*10+o.b+Math.random();if(s>bs){bs=s;best=o}}
+  p.dx=best.dx;p.dy=best.dy;
+}
+function tick(){
+  P.forEach((p,i)=>{
+    if(i===1&&!two){cpu(p);return}
+    const t=p.q.shift();if(t){const n=t==='L'?turnL(p):t==='R'?turnR(p):t;if(n.dx!==-p.dx||n.dy!==-p.dy){p.dx=n.dx;p.dy=n.dy}}
+  });
+  const nx=P.map(p=>[p.x+p.dx,p.y+p.dy]);
+  const dead=P.map((p,i)=>!free(nx[i][0],nx[i][1]));
+  if(nx[0][0]===nx[1][0]&&nx[0][1]===nx[1][1])dead[0]=dead[1]=true;
+  P.forEach((p,i)=>{
+    if(dead[i]){p.alive=false;booms.push({x:p.x,y:p.y,c:COL[i],t:40});return}
+    p.x=nx[i][0];p.y=nx[i][1];grid[p.y*C+p.x]=i+1;
+    const l=p.path[p.path.length-1],l2=p.path[p.path.length-2];
+    if(l2&&(l2[0]===l[0]&&l[0]===p.x||l2[1]===l[1]&&l[1]===p.y))l[0]=p.x,l[1]=p.y;else p.path.push([p.x,p.y]);
+  });
+  if(dead[0]||dead[1]){
+    beep(110,.5,'sawtooth',.07);
+    state='between';
+    roundWin=dead[0]&&dead[1]?-1:dead[0]?1:0;
+    if(roundWin>=0)score[roundWin]++;
+    setTimeout(()=>{
+      if(score[0]>=WIN||score[1]>=WIN){state='over';const w=score[0]>=WIN?0:1;show(two?NAME[w]+' wint!':w?'Computer wint':'Jij wint!',score[0]+' – '+score[1],'Tik voor een revanche')}
+      else{state='round';show(roundWin<0?'Gelijkspel':(two?NAME[roundWin]:roundWin?'Computer':'Jij')+' pakt de ronde',score[0]+' – '+score[1],'Tik voor de volgende ronde')}
+    },900);
+  }
+}
+function draw(){
+  const r=wrap.getBoundingClientRect();
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);
+  ctx.translate(ox,oy);
+  const w=C*cs,h=R*cs;
+  ctx.fillStyle='#160f3d';ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='rgba(140,120,255,.13)';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=0;x<=C;x+=2){ctx.moveTo(x*cs,0);ctx.lineTo(x*cs,h)}
+  for(let y=0;y<=R;y+=2){ctx.moveTo(0,y*cs);ctx.lineTo(w,y*cs)}
+  ctx.stroke();
+  if(two){ctx.strokeStyle='rgba(255,255,255,.12)';ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();ctx.setLineDash([])}
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;ctx.strokeRect(1,1,w-2,h-2);
+  // stand
+  ctx.font='800 '+Math.round(cs*3)+'px Orbitron,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='rgba(255,138,31,.2)';ctx.fillText(score[0],w-cs*3,h/2+cs*3);
+  ctx.save();ctx.translate(w-cs*3,h/2-cs*3);if(two)ctx.rotate(Math.PI);ctx.fillStyle='rgba(47,224,255,.2)';ctx.fillText(score[1],0,0);ctx.restore();
+  // tikzones
+  ctx.fillStyle='rgba(255,255,255,.1)';ctx.font=Math.round(cs*2.2)+'px system-ui,sans-serif';
+  ctx.fillText('◀',cs*2.5,h-cs*2.5);ctx.fillText('▶',w-cs*2.5,h-cs*2.5);
+  if(two){ctx.save();ctx.translate(w/2,cs*2.5);ctx.rotate(Math.PI);ctx.fillText('◀',-w/2+cs*2.5,0);ctx.fillText('▶',w/2-cs*2.5,0);ctx.restore()}
+  if(!P)return;
+  // sporen met gloed
+  ctx.lineCap='square';ctx.lineJoin='miter';
+  P.forEach((p,i)=>{
+    const pts=p.path.map(([x,y])=>[(x+.5)*cs,(y+.5)*cs]);
+    for(const[lw,a]of[[cs*1.6,.18],[cs*.55,1]]){
+      ctx.globalAlpha=a;ctx.strokeStyle=COL[i];ctx.lineWidth=lw;ctx.beginPath();pts.forEach(([x,y],k)=>k?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+    if(p.alive){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc((p.x+.5)*cs,(p.y+.5)*cs,cs*.55,0,7);ctx.fill()}
+  });
+  for(const b of booms){
+    const k=1-b.t/40;ctx.globalAlpha=b.t/40;ctx.strokeStyle=b.c;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc((b.x+.5)*cs,(b.y+.5)*cs,cs*(1+k*6),0,7);ctx.stroke();
+    if(!paused)b.t--;
+  }
+  ctx.globalAlpha=1;booms=booms.filter(b=>b.t>0);
+}
+function loop(t){
+  const dt=Math.min(100,t-(last||t));last=t;
+  if(state==='play'&&!paused){acc+=dt;while(acc>=STEP&&state==='play'){acc-=STEP;tick()}}
+  draw();requestAnimationFrame(loop);
+}
+function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
+function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
+function intro(){show('Tik om te starten',two?'Tik links of rechts op je eigen helft om af te slaan':'Tik links of rechts op het scherm om af te slaan, of gebruik de pijltjes','Ontwijk muren en sporen · eerste tot 5 rondes wint')}
+// invoer: links of rechts tikken = linksaf of rechtsaf vanuit je eigen kijkrichting
+wrap.addEventListener('pointerdown',e=>{
+  if(state==='ready'||state==='over'){start();return}
+  if(state==='round'){newRound();return}
+  if(paused){togglePause();return}
+  if(state!=='play')return;
+  const r=wrap.getBoundingClientRect(),x=e.clientX-r.left-ox,y=e.clientY-r.top-oy;
+  const i=two&&y<R*cs/2?1:0,left=x<C*cs/2;
+  const q=P[i].q;if(q.length<3)q.push((i?!left:left)?'L':'R');
+});
+const K={ArrowUp:[0,0,-1],ArrowDown:[0,0,1],ArrowLeft:[0,-1,0],ArrowRight:[0,1,0],KeyW:[1,0,-1],KeyS:[1,0,1],KeyA:[1,-1,0],KeyD:[1,1,0]};
+addEventListener('keydown',e=>{
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();state==='play'?togglePause():state==='round'?newRound():state!=='between'&&start();return}
+  const k=K[e.code];if(!k||state!=='play')return;e.preventDefault();
+  const i=two?k[0]:0;if(P[i].q.length<3)P[i].q.push({dx:k[1],dy:k[2]});
+});
+const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
+function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Verder':'Pauze';paused?show('Pauze','','Tik om verder te gaan'):msg.innerHTML=''}
+pb.onclick=togglePause;
+sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Geluid':'Stil'};
+lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
+mb.onclick=()=>{two=!two;mb.textContent=two?'2 spelers':'1 speler';lb.style.display=two?'none':'';state='ready';paused=false;pb.textContent='Pauze';score=[0,0];P=null;intro()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+resize();intro();requestAnimationFrame(loop);
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
