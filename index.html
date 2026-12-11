@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Arcadekast</title>
-<meta name="claude:search" content="Startmenu van een verzameling klassieke spelletjes voor de telefoon: Pong, Airhockey en Lichtspoor. Elk spel speel je tegen de computer of met twee spelers op één scherm. Donkere pagina met drie grote spelkaarten.">
+<meta name="claude:search" content="Startmenu van een verzameling klassieke spelletjes voor de telefoon: Pong, Airhockey, Lichtspoor en Slangenduel. Elk spel speel je tegen de computer of met twee spelers op één scherm. Donkere pagina met vier grote spelkaarten.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0b2a">
@@ -38,7 +38,9 @@ const games=[
   {href:'airhockey.html',name:'Airhockey',info:'Slagstok en puck · eerste tot 7',
    art:'<rect width="300" height="150" fill="#0b1a33"/><rect x="25" y="12" width="250" height="126" rx="18" fill="#f3f6fa" stroke="#16335f" stroke-width="8"/><line x1="150" y1="16" x2="150" y2="134" stroke="#e63946" stroke-width="3"/><circle cx="150" cy="75" r="28" fill="none" stroke="#e63946" stroke-width="3"/><circle cx="105" cy="90" r="17" fill="#e63946"/><circle cx="105" cy="90" r="7" fill="#b52a35"/><circle cx="215" cy="55" r="17" fill="#1d6fe0"/><circle cx="215" cy="55" r="7" fill="#1553ab"/><circle cx="160" cy="68" r="9" fill="#15171c"/>'},
   {href:'lichtspoor.html',name:'Lichtspoor',info:'Ontwijk de sporen · eerste tot 5',
-   art:'<rect width="300" height="150" fill="#160f3d"/><path d="M30 130 V90 H140 V40 H200" fill="none" stroke="#ff8a1f" stroke-width="12" opacity=".2"/><path d="M30 130 V90 H140 V40 H200" fill="none" stroke="#ff8a1f" stroke-width="5"/><path d="M280 20 V70 H170 V110 H110" fill="none" stroke="#2fe0ff" stroke-width="12" opacity=".2"/><path d="M280 20 V70 H170 V110 H110" fill="none" stroke="#2fe0ff" stroke-width="5"/><circle cx="200" cy="40" r="5" fill="#fff"/><circle cx="110" cy="110" r="5" fill="#fff"/>'}
+   art:'<rect width="300" height="150" fill="#160f3d"/><path d="M30 130 V90 H140 V40 H200" fill="none" stroke="#ff8a1f" stroke-width="12" opacity=".2"/><path d="M30 130 V90 H140 V40 H200" fill="none" stroke="#ff8a1f" stroke-width="5"/><path d="M280 20 V70 H170 V110 H110" fill="none" stroke="#2fe0ff" stroke-width="12" opacity=".2"/><path d="M280 20 V70 H170 V110 H110" fill="none" stroke="#2fe0ff" stroke-width="5"/><circle cx="200" cy="40" r="5" fill="#fff"/><circle cx="110" cy="110" r="5" fill="#fff"/>'},
+  {href:'slangen.html',name:'Slangenduel',info:'Duel of solo · eerste tot 5',
+   art:'<defs><radialGradient id="sg" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#1a2246"/><stop offset="1" stop-color="#0b1020"/></radialGradient></defs><rect width="300" height="150" fill="url(#sg)"/><rect x="20" y="12" width="260" height="126" rx="14" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.12)"/><path d="M50 115 H120 V75 H150" fill="none" stroke="#3df5a7" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><path d="M250 30 H190 V65 H170" fill="none" stroke="#ff5c8a" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><circle cx="153" cy="72" r="2.6" fill="#fff"/><circle cx="153" cy="79" r="2.6" fill="#fff"/><circle cx="167" cy="62" r="2.6" fill="#fff"/><circle cx="167" cy="69" r="2.6" fill="#fff"/><circle cx="215" cy="108" r="16" fill="#ffc94a" opacity=".2"/><circle cx="215" cy="108" r="7" fill="#ffc94a"/>'}
 ];
 document.getElementById('list').innerHTML=games.map(g=>`<a class="card" href="${g.href}"><svg viewBox="0 0 300 150" aria-hidden="true">${g.art}</svg><b>${g.name}</b><span>${g.info}</span></a>`).join('');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
