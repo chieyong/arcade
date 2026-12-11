@@ -43,7 +43,7 @@ button:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
 <script>
 {
 const C=20,R=32,WIN=5,GROW=3;
-const COL=['#9cff3a','#ff4fd8'],DARK=['#3f8f12','#9a1f80'],NAME=['Groen','Roze'];
+const COL=['#9cff3a','#ff4fd8'],NAME=['Groen','Roze'];
 // name, step in ms, cpu search depth, cpu mistake chance
 const LV=[['Makkelijk',150,15,.08],['Normaal',115,80,.02],['Moeilijk',90,300,0]];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -158,7 +158,7 @@ function draw(){
   }
   if(!S)return;
   S.forEach((s,i)=>{
-    s.b.forEach(([x,y],k)=>{ctx.fillStyle=!s.alive?'#5b6b5e':k%2?DARK[i]:COL[i];cell(x,y,cs*.06,cs*.22)});
+    s.b.forEach(([x,y],k)=>{ctx.fillStyle=!s.alive?'#5b6b5e':COL[i];cell(x,y,cs*.06,cs*.22)});
     const[hx,hy]=s.b[0];ctx.fillStyle=s.alive?COL[i]:'#7d8c80';cell(hx,hy,0,cs*.3);
     // eyes look where the snake goes
     const ex=(hx+.5+s.dx*.15)*cs,ey=(hy+.5+s.dy*.15)*cs,px=-s.dy*cs*.22,py=s.dx*cs*.22;
