@@ -42,7 +42,7 @@ const MAP=HALF.map(l=>l+[...l.slice(0,7)].reverse().join(''));
 const W=MAP[0].length,H=MAP.length,HUD=1.3;
 const HOME=[7,9],SPAWN=[[7,17],[7,3]];
 const COL=['#3df5a7','#ff5c8a'],NAME=['Groen','Roze'];
-const SHADE=['#ff8a3d','#b07cff','#39d0ff','#ffd23d'];
+const SHADE=['#ff4d5e','#a66bff','#ff8a3d','#7d6bff'];
 // name, chaser speed (cells/s), chance of a random turn, scared seconds
 const LV=[['Makkelijk',4.2,.35,8],['Normaal',5.2,.15,6],['Moeilijk',6.1,.04,4.5]];
 const PSPEED=6.4;
@@ -190,21 +190,24 @@ function wallPath(){
   }
 }
 function drawPlayer(p){
-  const[x,y]=pos(p),cx=(x+.5)*cs,cy=(y+.5)*cs,c=COL[p.i],r=cs*.4;
+  const[x,y]=pos(p),cx=(x+.5)*cs,cy=(y+.5)*cs,c=COL[p.i],r=cs*.47;
   if(p.safe>0)ctx.globalAlpha=reduce?.55:.45+.4*Math.abs(Math.sin(clock*10));
-  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,cs*1.1);g.addColorStop(0,c+'66');g.addColorStop(1,c+'00');
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,cs*1.1,0,7);ctx.fill();
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,cs*1.5);g.addColorStop(0,c+'88');g.addColorStop(1,c+'00');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,cs*1.5,0,7);ctx.fill();
   // little light trail behind
   ctx.fillStyle=c+'55';for(let k=1;k<=2;k++){ctx.beginPath();ctx.arc(cx-p.dx*cs*.32*k,cy-p.dy*cs*.32*k,r*(.55-.15*k),0,7);ctx.fill()}
   ctx.fillStyle=c;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=cs*.08;ctx.stroke();
   ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(cx-r*.35,cy-r*.4,r*.28,0,7);ctx.fill();
   const ex=cx+p.dx*r*.3,ey=cy+p.dy*r*.3;
   const qx=p.dy?r*.38:0,qy=p.dx?r*.38:0;
   for(const s of[1,-1]){ctx.fillStyle='#0b1020';ctx.beginPath();ctx.arc(ex+qx*s,ey+qy*s,r*.15,0,7);ctx.fill()}
   ctx.globalAlpha=1;
+  // name tag while starting, so you see who you are
+  if(p.safe>0&&!two){ctx.fillStyle='#fff';ctx.font='800 '+Math.round(cs*.6)+'px Outfit,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('jij',cx,cy-r-cs*.15)}
 }
 function drawChaser(e){
-  const[x,y]=pos(e),cx=(x+.5)*cs,cy=(y+.5)*cs,r=cs*.44;
+  const[x,y]=pos(e),cx=(x+.5)*cs,cy=(y+.5)*cs,r=cs*.42;
   const flash=e.mode==='scared'&&scared<1.6&&!reduce&&Math.floor(clock*5)%2;
   const c=e.mode==='scared'?(flash?'#e8ecff':'#4656b8'):SHADE[e.i];
   if(e.mode!=='eyes'){
@@ -213,13 +216,16 @@ function drawChaser(e){
     // spiky blob that slowly spins
     const spin=reduce?0:clock*1.5+e.i;
     for(let k=0;k<14;k++){const a=spin+k*Math.PI/7,rr=k%2?r*.72:r;k?ctx.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr):ctx.moveTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}
-    ctx.closePath();ctx.fill();ctx.restore();
+    ctx.closePath();
+    // enemies are dark with a glowing edge; you are the bright one
+    if(e.mode==='scared')ctx.fill();else{ctx.fillStyle='#1a1030';ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=cs*.09;ctx.stroke()}
+    ctx.restore();
   }
   // one big eye looking where it goes
   const er=e.mode==='eyes'?r*.42:r*.36;
   ctx.fillStyle=e.mode==='scared'?'#0b1020':'#fff';ctx.beginPath();ctx.arc(cx,cy,er,0,7);ctx.fill();
   if(e.mode==='scared'){ctx.strokeStyle='#e8ecff';ctx.lineWidth=cs*.06;ctx.beginPath();ctx.moveTo(cx-er*.5,cy+er*.1);ctx.lineTo(cx-er*.15,cy-er*.2);ctx.lineTo(cx+er*.15,cy+er*.1);ctx.lineTo(cx+er*.5,cy-er*.2);ctx.stroke()}
-  else{ctx.fillStyle='#0b1020';ctx.beginPath();ctx.arc(cx+e.dx*er*.45,cy+e.dy*er*.45,er*.5,0,7);ctx.fill()}
+  else{ctx.fillStyle=e.mode==='eyes'?'#0b1020':SHADE[e.i];ctx.beginPath();ctx.arc(cx+e.dx*er*.45,cy+e.dy*er*.45,er*.5,0,7);ctx.fill()}
   ctx.globalAlpha=1;
 }
 function hudText(t,x,y,align,col,rot){
