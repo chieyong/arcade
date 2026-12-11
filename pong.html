@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Pong</title>
-<meta name="claude:search" content="Pong in superhelden-stripstijl: twee eigen helden, Bliksem en Magma, spelen tegen elkaar of tegen de computer. De bal raakt bonussen zoals een groter batje of een schild, en belemmeringen zoals een krimpstraal, ijs en een bewegende krachtveldmuur. Gele striphoes met rasterpuntjes, speelbaar. Er is ook een klassieke zwart-witte stand zonder bonussen, met vinger, muis of toetsen.">
+<meta name="claude:search" content="Pong in superhelden-stripstijl: twee eigen helden, Bliksem en Magma, spelen tegen elkaar of tegen de computer. De bal raakt bonussen zoals een groter batje of een schild, en belemmeringen zoals een krimpstraal, ijs en een bewegende krachtveldmuur. Gele striphoes met rasterpuntjes, speelbaar. De bonussen en belemmeringen staan standaard uit en zijn met de knop Effecten aan te zetten. Besturing met vinger, muis of toetsen.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0b2a">
@@ -22,7 +22,7 @@ body{margin:0;background:var(--bg) radial-gradient(var(--dot) 1.5px,transparent 
 <body>
 <a class="back" href="./" style="position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;z-index:5;min-height:44px;display:flex;align-items:center;padding:0 6px;color:inherit;font:600 15px system-ui,sans-serif;text-decoration:none;opacity:.8">‹ Menu</a>
 <style>
-h1{font-size:clamp(34px,8vw,52px);font-weight:400;margin:2px 0 8px;line-height:1.05;transform:rotate(-2deg)}
+h1{font-size:clamp(26px,7vw,52px);font-weight:400;margin:2px 0 8px;padding:0 76px;text-align:center;line-height:1.05;transform:rotate(-2deg)}
 h1 span{color:var(--p2);-webkit-text-stroke:1.5px #111}
 #box{flex:1;width:100%;max-width:1000px;border:4px solid #111;box-shadow:7px 7px 0 #111;background:var(--scr);display:flex;transform:rotate(.4deg)}
 #wrap{flex:1;position:relative;overflow:hidden;background:radial-gradient(rgba(255,255,255,.06) 1.5px,transparent 1.6px) 0 0/12px 12px}
@@ -37,18 +37,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bar{flex-wrap:nowrap;width:100%;max-width:640px;gap:6px}
 #bar button{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg{display:flex;width:240px;margin:0 0 12px;box-shadow:3px 3px 0 #111}.seg button{flex:1;box-shadow:none;min-height:38px}.seg button+button{border-left:0}
-.seg [aria-pressed=true]{background:#111;color:#ffcf1f}.classic .seg{box-shadow:none}.classic .seg [aria-pressed=true]{background:#fff;color:#000}
-body.classic{--bg:#1c1c1c;--ink:#fff;--dot:transparent;font-family:"Courier New",monospace;letter-spacing:0}
-.classic h1{transform:none;font-weight:700;text-transform:uppercase}.classic h1 span{display:none}
-.classic #box{border-color:#fff;box-shadow:none;transform:none;background:#000}.classic #wrap{background:#000}
-.classic #msg b{color:#fff;-webkit-text-stroke:0;text-shadow:none;font-size:clamp(22px,5vw,32px)}
-.classic button{border-color:#fff;background:#000;color:#fff;box-shadow:none;font:600 clamp(12px,3.4vw,15px) system-ui,sans-serif;letter-spacing:0}
+.seg [aria-pressed=true]{background:#111;color:#ffcf1f}
 button{font:inherit;font-size:clamp(13px,3.8vw,18px);letter-spacing:.5px;min-height:44px;padding:0 3px;border:3px solid #111;background:#fff;color:#111;box-shadow:3px 3px 0 #111;cursor:pointer}
 button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
 button:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
 </style>
 <h1>Pong<span>: Heldenduel</span></h1>
-<div id="style" class="seg" role="group" aria-label="Stijl"><button data-c="" aria-pressed="true">Helden</button><button data-c="1" aria-pressed="false">Klassiek</button></div>
+<div id="fx" class="seg" role="group" aria-label="Effecten"><button data-c="" aria-pressed="true">Effecten uit</button><button data-c="1" aria-pressed="false">Effecten aan</button></div>
 <div id="box"><div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div></div>
 <div id="bar"><button id="mode">1 speler</button><button id="pause">Pauze</button><button id="snd">Geluid</button><button id="lvl">Normaal</button></div>
 <script>
@@ -64,7 +59,7 @@ const ITEMS={
   freeze:{n:'BEVROREN!',c:'#bdf3ff',d:'Tegenstander bevriest',good:0}
 };
 const LV=[['Makkelijk',4.2,.55],['Normaal',6,.75],['Moeilijk',8.5,.95]];
-let lv=1,sound=true,state='ready',paused=false,portrait=false,scale=1,ox=0,oy=0,two=false,classic=false;
+let lv=1,sound=true,state='ready',paused=false,portrait=false,scale=1,ox=0,oy=0,two=false,fx=false;
 let P,b={},score=[0,0],keys={},held={},tg=[null,null],ptr={},ac=null,serveDir=1,items=[],pops=[],obs=null,tick=0,shake=0;
 function fresh(){P=[0,1].map(i=>({y:H/2,grow:0,shrink:0,freeze:0,shield:false}))}
 fresh();
@@ -83,7 +78,7 @@ function beep(f,t=.06,type='square'){
   if(!sound)return;
   try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*1.5,ac.currentTime+t);g.gain.value=.06;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}
 }
-function pop(x,y,txt,c){if(!classic)pops.push({x,y,txt,c,t:45})}
+function pop(x,y,txt,c){if(fx)pops.push({x,y,txt,c,t:45})}
 function serve(){
   const a=Math.random()*.6-.3;
   b={x:W/2,y:H/2,vx:5*serveDir*Math.cos(a),vy:5*Math.sin(a),sp:5,wait:45,last:serveDir>0?0:1,trail:[]};
@@ -118,10 +113,10 @@ function step(){
   }
   for(const m of P){const h=ph(m);m.y=Math.max(h/2,Math.min(H-h/2,m.y));if(m.grow>0)m.grow--;if(m.shrink>0)m.shrink--;if(m.freeze>0)m.freeze--}
   // bonussen verschijnen
-  if(!classic&&tick%330===0&&items.length<2){const ks=Object.keys(ITEMS);items.push({k:ks[Math.random()*ks.length|0],x:W*(.3+Math.random()*.4),y:40+Math.random()*(H-80),t:600})}
+  if(fx&&tick%330===0&&items.length<2){const ks=Object.keys(ITEMS);items.push({k:ks[Math.random()*ks.length|0],x:W*(.3+Math.random()*.4),y:40+Math.random()*(H-80),t:600})}
   items=items.filter(it=>--it.t>0);
   // krachtveld-muur
-  if(!classic&&!obs&&tick%1000===500)obs={x:W/2-15,y:H/2-55,w:30,h:110,vy:2.4,t:660};
+  if(fx&&!obs&&tick%1000===500)obs={x:W/2-15,y:H/2-55,w:30,h:110,vy:2.4,t:660};
   if(obs){obs.y+=obs.vy;if(obs.y<10||obs.y+obs.h>H-10)obs.vy*=-1;if(--obs.t<=0)obs=null}
   if(b.wait>0){b.wait--;return}
   const px=b.x,py=b.y;
@@ -134,7 +129,7 @@ function step(){
   if(obs&&b.x+BR>obs.x&&b.x-BR<obs.x+obs.w&&b.y+BR>obs.y&&b.y-BR<obs.y+obs.h){
     if(px+BR<=obs.x||px-BR>=obs.x+obs.w){b.vx*=-1;b.x=b.vx<0?obs.x-BR:obs.x+obs.w+BR}
     else{b.vy*=-1;b.y=b.vy<0?obs.y-BR:obs.y+obs.h+BR}
-    pop(b.x,b.y,'KLONK!','#d66bff');beep(150,.08);shake=6;
+    pop(b.x,b.y,'KLONK!','#d66bff');beep(150,.08);if(fx)shake=6;
   }
   for(const it of items)if(Math.hypot(b.x-it.x,b.y-it.y)<BR+IR){take(it);it.t=0}
   items=items.filter(it=>it.t>0);
@@ -142,16 +137,16 @@ function step(){
   if(b.x<8&&P[0].shield){P[0].shield=false;b.x=8;b.vx=Math.abs(b.vx);pop(40,b.y,'GERED!','#ffcf1f');beep(700,.2,'triangle')}
   if(b.x>W-8&&P[1].shield){P[1].shield=false;b.x=W-8;b.vx=-Math.abs(b.vx);pop(W-40,b.y,'GERED!','#ffcf1f');beep(700,.2,'triangle')}
   if(b.x<-30||b.x>W+30){
-    const who=b.x<0?1:0;score[who]++;serveDir=who?-1:1;shake=12;
+    const who=b.x<0?1:0;score[who]++;serveDir=who?-1:1;if(fx)shake=12;
     pop(who?W*.7:W*.3,H/2-70,'KABOEM!',HERO[who].c);beep(who?160:880,.3);
     if(score[who]>=WIN){state='over';endMsg(who)}else serve();
   }
 }
 // tekenen in logische coördinaten; staand draait het veld (speler 1 onderaan)
 function T(x,y){return portrait?[ox+y*scale,oy+(W-x)*scale]:[ox+x*scale,oy+y*scale]}
-function rect(x,y,w,h,col,line){const[a,c]=T(x,y),[e,f]=T(x+w,y+h),X=Math.min(a,e),Y=Math.min(c,f),Ww=Math.abs(e-a),Hh=Math.abs(f-c);ctx.fillStyle=col;if(classic){ctx.fillRect(X,Y,Ww,Hh);return}ctx.beginPath();ctx.roundRect(X,Y,Ww,Hh,Math.min(Ww,Hh)/2);ctx.fill();if(line){ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.stroke()}}
+function rect(x,y,w,h,col,line){const[a,c]=T(x,y),[e,f]=T(x+w,y+h),X=Math.min(a,e),Y=Math.min(c,f),Ww=Math.abs(e-a),Hh=Math.abs(f-c);ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(X,Y,Ww,Hh,Math.min(Ww,Hh)/2);ctx.fill();if(line){ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.stroke()}}
 function circ(x,y,r,col,line){const[a,c]=T(x,y);ctx.beginPath();ctx.arc(a,c,r*scale,0,7);ctx.fillStyle=col;ctx.fill();if(line){ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.stroke()}}
-function text(x,y,s,size,col,stroke){const[a,c]=T(x,y);ctx.font=(classic?'bold '+Math.round(size*.8*scale)+'px "Courier New",monospace':Math.round(size*scale)+'px '+FONT);ctx.textAlign='center';ctx.textBaseline='middle';if(stroke){ctx.lineWidth=Math.max(3,5*scale);ctx.strokeStyle='#111';ctx.lineJoin='round';ctx.strokeText(s,a,c)}ctx.fillStyle=col;ctx.fillText(s,a,c)}
+function text(x,y,s,size,col,stroke){const[a,c]=T(x,y);ctx.font=Math.round(size*scale)+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';if(stroke){ctx.lineWidth=Math.max(3,5*scale);ctx.strokeStyle='#111';ctx.lineJoin='round';ctx.strokeText(s,a,c)}ctx.fillStyle=col;ctx.fillText(s,a,c)}
 function burst(x,y,r,col){const[a,c]=T(x,y);ctx.beginPath();for(let i=0;i<20;i++){const rr=(i%2?.62:1)*r*scale,an=i/20*Math.PI*2;ctx.lineTo(a+Math.cos(an)*rr*1.3,c+Math.sin(an)*rr)}ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.stroke()}
 function icon(it){
   const[a,c]=T(it.x,it.y),s=scale,f=ITEMS[it.k],blink=it.t<120&&(it.t>>3)%2;
@@ -168,7 +163,6 @@ function icon(it){
 }
 function paddle(i){
   const m=P[i],h=ph(m),x=i?W-30-PW:30,col=m.freeze>0?'#bdf3ff':HERO[i].c;
-  if(classic){rect(x,m.y-h/2,PW,h,'#fff');return}
   if(m.grow>0||m.shrink>0)rect(x-4,m.y-h/2-4,PW+8,h+8,m.grow>0?'rgba(125,255,106,.35)':'rgba(214,107,255,.35)');
   rect(x,m.y-h/2,PW,h,col,1);
   // embleem: bliksemschicht of vlam als stip
@@ -179,10 +173,8 @@ function draw(){
   const r=wrap.getBoundingClientRect();
   ctx.save();ctx.clearRect(0,0,r.width,r.height);
   if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);if(!paused)shake--}
-  for(let y=10;y<H;y+=30)rect(W/2-2,y,4,16,classic?'rgba(255,255,255,.5)':'rgba(255,255,255,.16)');
-  if(classic){
-    text(W*.3,60,score[0],96,'#fff');text(W*.7,60,score[1],96,'#fff');
-  }else{
+  for(let y=10;y<H;y+=30)rect(W/2-2,y,4,16,'rgba(255,255,255,.16)');
+  {
     text(W*.3,H/2,score[0],96,'rgba(53,208,255,.22)');
     text(W*.7,H/2,score[1],96,'rgba(255,106,43,.22)');
     text(W*.3,H/2+62,two?HERO[0].n:'JIJ · '+HERO[0].n,18,'rgba(255,255,255,.45)');
@@ -192,8 +184,7 @@ function draw(){
   items.forEach(icon);
   paddle(0);paddle(1);
   if(state!=='ready'&&b.x!=null&&!(b.wait>0&&(b.wait>>3)%2)){
-    if(classic)rect(b.x-BR,b.y-BR,BR*2,BR*2,'#fff');
-    else{b.trail.forEach((p,i)=>circ(p[0],p[1],BR*(i/8),'rgba(255,207,31,'+(i/16)+')'));
+    {b.trail.forEach((p,i)=>circ(p[0],p[1],BR*(i/8),'rgba(255,207,31,'+(i/16)+')'));
     circ(b.x,b.y,BR+5,'rgba(255,207,31,.3)');circ(b.x,b.y,BR,'#fff',1);}
   }
   for(const p of pops){const k=p.t/45,s=1+(1-k)*.4;burst(p.x,p.y-(1-k)*20,30*s+p.txt.length*2,p.c);text(p.x,p.y-(1-k)*20,p.txt,22*s,'#fff',1);if(!paused)p.t--}
@@ -209,11 +200,11 @@ function intro(){
   for(const k in ITEMS){const li=el('li'),d=el('i');d.style.background=ITEMS[k].c;li.append(d,ITEMS[k].d);ul.append(li)}
   const wl=el('li'),wd=el('i');wd.style.background='#d66bff';wd.style.borderRadius='3px';wl.append(wd,'Krachtveld-muur');ul.append(wl);
   msg.append(el('b','Tik om te starten'),el('span',two?'Elke speler sleept op zijn eigen helft':'Sleep met je vinger of gebruik ↑ ↓'));
-  if(!classic)msg.append(ul);
-  msg.append(el('small',(classic?'':'Raak een bonus met de bal · ')+'eerste tot 7 wint'));
+  if(fx)msg.append(ul);
+  msg.append(el('small',(fx?'Raak een bonus met de bal · ':'')+'eerste tot 7 wint'));
   msg.style.display='flex';
 }
-function endMsg(w){msg.innerHTML='';msg.append(el('b',(classic?(two?'SPELER '+(w+1):w?'CPU':'JIJ'):(two?HERO[w].n:w?'MAGMA (CPU)':'JIJ'))+' WINT!'),el('span',score[0]+' – '+score[1]),el('small','Tik voor een revanche'));msg.style.display='flex'}
+function endMsg(w){msg.innerHTML='';msg.append(el('b',(two?HERO[w].n:w?'MAGMA (CPU)':'JIJ')+' WINT!'),el('span',score[0]+' – '+score[1]),el('small','Tik voor een revanche'));msg.style.display='flex'}
 // invoer
 function toLogical(e){
   const r=wrap.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top;
@@ -248,10 +239,10 @@ sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Geluid':'Stil'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
 function reset(){state='ready';paused=false;pb.textContent='Pauze';score=[0,0];fresh();items=[];obs=null;pops=[];keys={};held={};tg=[null,null];intro()}
 mb.onclick=()=>{two=!two;mb.textContent=two?'2 spelers':'1 speler';lb.style.display=two?'none':'';reset()};
-const stb=document.getElementById('style');
-function setStyle(c){classic=c;for(const x of stb.children)x.setAttribute('aria-pressed',!!x.dataset.c===c);document.body.classList.toggle('classic',c);try{localStorage.setItem('pongClassic',c?'1':'')}catch(e){}reset()}
-for(const x of stb.children)x.onclick=()=>{if(!!x.dataset.c!==classic)setStyle(!!x.dataset.c)};
-try{if(localStorage.getItem('pongClassic'))setStyle(true)}catch(e){}
+const fb=document.getElementById('fx');
+function setFx(c){fx=c;for(const x of fb.children)x.setAttribute('aria-pressed',!!x.dataset.c===c);try{localStorage.setItem('pongFx',c?'1':'')}catch(e){}reset()}
+for(const x of fb.children)x.onclick=()=>{if(!!x.dataset.c!==fx)setFx(!!x.dataset.c)};
+try{if(localStorage.getItem('pongFx'))setFx(true)}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 resize();intro();loop();
 }

@@ -41,4 +41,4 @@ Snake, Breakout, Vier op een rij, Tanks (doolhof met kaatsende kogels), Reacties
 ## Open punten
 
 - Besturing met twee vingers tegelijk is nog niet op een echte telefoon getest.
-- Pong (Helden): controleren of de knoppen met het lettertype Bangers op één regel passen.
+- Pong: knoppen passen met Bangers op één regel (gecontroleerd op 360px).
