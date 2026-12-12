@@ -124,8 +124,8 @@ function update(dt){
     if(sh.out)continue;
     if(sh.dead>0){sh.dead-=dt;if(sh.dead<=0){if(sh.lives<=0)sh.out=true;else{sh.x=two?(sh.i?70:30):50;sh.safe=2}}continue}
     sh.safe=Math.max(0,sh.safe-dt);sh.double=Math.max(0,sh.double-dt);
-    // digital like an arcade stick: any push past a tiny dead zone is full speed at once
-    const j=keyDir[sh.i]||joyX[sh.i],v=Math.abs(j)>.12?Math.sign(j):0;
+    // digital like an arcade stick: a push past the tipping point (40% of the way) is full speed at once
+    const j=keyDir[sh.i]||joyX[sh.i],v=Math.abs(j)>.4?Math.sign(j):0;
     sh.x=Math.max(5,Math.min(95,sh.x+v*65*dt));
     if((sh.fireT-=dt)<=0&&banner<1.2){
       sh.fireT=.3;
