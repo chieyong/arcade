@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Shadow Maze</title>
-<meta name="claude:search" content="Shadow Maze: a neon maze game for the phone. You are Spark, a ball of light racing through a glowing maze eating all the lights while spiky Shades chase you. Side tunnels take you to the other side. A sun star scares the Shades so you can catch them. Solo with record and faster levels, or two players at once in one maze: most points wins. Steer with a mini-controller below the maze or by swiping. Modern neon or retro pixel look.">
+<meta name="claude:search" content="Shadow Maze: a neon maze game for the phone. You are Spark, a ball of light racing through a glowing maze eating all the lights while spiky Shades chase you. Side tunnels take you to the other side. A sun star scares the Shades so you can catch them. Solo with record and faster levels, or two players at once in one maze: most points wins. Steer with a joystick below the maze or by swiping. Modern neon or retro pixel look.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b1020">
@@ -34,11 +34,6 @@ button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
 .opts .go{min-height:46px;font-size:17px;margin-top:2px}
 .opts [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .opts .go{background:#ffc94a;color:var(--bg)}
-.pad{position:relative;flex:none;display:flex;gap:6px;width:262px;height:62px;padding:5px;margin:8px auto 0;border-radius:31px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);touch-action:none}
-.pad[data-p="1"]{margin:0 auto 8px;transform:rotate(180deg)}
-.pad[hidden]{display:none}
-.pad button{flex:1;min-height:0;height:50px;padding:0;border-radius:25px;background:rgba(255,255,255,.1);color:var(--c);font-size:20px}
-.pad button:active,.pad button.hit{background:var(--c);color:var(--bg)}
 /* retro look */
 body.retro{background:#000;font-family:system-ui,sans-serif}
 .retro h1{font:400 clamp(16px,5vw,26px)/1.2 "Press Start 2P",monospace;margin:14px 0 12px;-webkit-background-clip:border-box;background-clip:border-box;background:none;color:var(--rc,#ffd23f);text-shadow:3px 3px 0 #333}
@@ -52,14 +47,28 @@ body.retro{background:#000;font-family:system-ui,sans-serif}
 .retro .pad,.retro #joy{border-radius:10px;background:#000;border:2px solid rgba(255,255,255,.35)}
 .retro .pad button{border-radius:6px;border:0;background:#1c1c1c}
 :root{--rc:#ffc94a}
+.ctl{display:flex;justify-content:center;gap:16px;width:100%;max-width:520px;flex:none;margin:6px 0 0}
+.ctl.top{margin:0 0 6px}
+.ctl[hidden]{display:none}
+.ctl.duo{justify-content:space-between;padding:0 6px}
+.joy{position:relative;flex:none;width:88px;height:88px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);touch-action:none}
+.joy .knob{position:absolute;left:21px;top:21px;width:44px;height:44px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c);pointer-events:none;opacity:.9}
+.joy[hidden]{display:none}
+.retro .joy{border-radius:14px;background:#000;border:2px solid rgba(255,255,255,.35)}
+.retro .joy .knob{border-radius:8px;box-shadow:none}
+/* compact chrome so the field gets the room */
+h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw,30px)!important}
+.retro h1{font-size:clamp(14px,4.4vw,20px)!important;margin-top:8px!important;margin-bottom:8px!important}
+#bar{margin-top:6px!important}
+#bar button{min-height:40px}
 </style>
 </head>
 <body>
-<a class="back" href="./" style="position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;z-index:5;min-height:44px;display:flex;align-items:center;padding:0 6px;color:inherit;font:600 15px system-ui,sans-serif;text-decoration:none;opacity:.8">‹ Menu</a>
+<a class="back" href="./" aria-label="Exit" title="Exit" style="position:absolute;top:max(6px,env(safe-area-inset-top));left:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg></a>
 <h1>Shadow Maze</h1>
-<div class="pad" data-p="1" style="--c:var(--p2)" hidden aria-label="Controls player 2"><button data-d="l" aria-label="Left">◀</button><button data-d="u" aria-label="Up">▲</button><button data-d="d" aria-label="Down">▼</button><button data-d="r" aria-label="Right">▶</button></div>
+<div class="ctl top" id="ctl1" hidden><div class="joy" data-p="1" style="--c:var(--p2)" aria-label="Joystick Pink"><div class="knob"></div></div></div>
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
-<div class="pad" data-p="0" style="--c:var(--p1)" aria-label="Controls player 1"><button data-d="l" aria-label="Left">◀</button><button data-d="u" aria-label="Up">▲</button><button data-d="d" aria-label="Down">▼</button><button data-d="r" aria-label="Right">▶</button></div>
+<div class="ctl"><div class="joy" data-p="0" style="--c:var(--p1)" aria-label="Joystick Green"><div class="knob"></div></div></div>
 <div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
 <script>
 {
@@ -205,10 +214,10 @@ function cleared(){
 function over(){
   state='over';
   if(!two){
-    const s=P[0].score,rec=s>best;if(rec){best=s;try{localStorage.setItem('doolhof-best',best)}catch(e){}}
+    const s=P[0].score,rec=s>best;saveScore('doolhof',s+' points · level '+level+' · '+LV[lv][0],s,'high');if(rec){best=s;try{localStorage.setItem('doolhof-best',best)}catch(e){}}
     show(rec?'New record!':'Caught!','Score '+s+' · level '+level+' · record '+best,'Tap to play again');return;
   }
-  const[a,b]=P.map(p=>p.score);
+  const[a,b]=P.map(p=>p.score);saveScore('doolhof','Green '+a+' – '+b+' Pink',Math.max(a,b),'match');
   show(a===b?'Draw!':NAME[a>b?0:1]+' wins!',a+' – '+b,'Tap for a rematch');
 }
 // drawing
@@ -320,8 +329,8 @@ function loop(t){
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
 function intro(){
-  if(two)show('New game','Use your own controller or swipe on your half. Green plays at the bottom, Pink at the top.','Eat the lights · sun star = catch the Shades · most points wins');
-  else show('New game','Steer with the controller, swipe or arrow keys. The side exits take you to the other side.','Eat all the lights and dodge the Shades. A sun star scares them · record '+best);
+  if(two)show('New game','Use your own joystick or swipe on your half. Green plays at the bottom, Pink at the top.','Eat the lights · sun star = catch the Shades · most points wins');
+  else show('New game','Steer with the joystick, swipe or arrow keys. The side exits take you to the other side.','Eat all the lights and dodge the Shades. A sun star scares them · record '+best);
   const rows=stdRows();rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);
   choices(rows,()=>{if(state==='ready')start()});
 }
@@ -344,17 +353,32 @@ function stdRows(){
   if(!two)r.push(['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]);
   return r;
 }
+// score history, shown in the menu under Scores: game, text, value to rank by, date and time
+function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
 function steer(i,dx,dy){const p=P[i];if(p)p.want=[dx,dy]}
-const pads=[...document.querySelectorAll('.pad')],DIRS={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
-pads.forEach(pad=>{const i=+pad.dataset.p;pad.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{
-  e.preventDefault();e.stopPropagation();
+// joysticks: push the knob, the strongest direction steers (player 2 sits opposite, so it is mirrored)
+function tapAction(){
   if(ac&&ac.state==='suspended')ac.resume();
-  if(state==='ready'||state==='over'){start();return}
-  if(state==='level'){nextLevel();return}
-  if(paused){togglePause();return}
-  let[dx,dy]=DIRS[b.dataset.d];if(i){dx=-dx;dy=-dy}
-  steer(i,dx,dy);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),120);if(navigator.vibrate)navigator.vibrate(8);
-}))});
+  if(state==='ready'||state==='over'){start();return true}
+  if(state==='level'){nextLevel();return true}
+  if(paused){togglePause();return true}
+  return state!=='play';
+}
+document.querySelectorAll('.joy').forEach(el=>{const i=+el.dataset.p;joystick(el,(x,y)=>{
+  if(i){x=-x;y=-y}
+  if(Math.hypot(x,y)<.35)return;
+  if(Math.abs(x)>Math.abs(y))steer(i,Math.sign(x),0);else steer(i,0,Math.sign(y));
+},tapAction)});
+
+// joystick: drag the knob, onMove gets x and y from -1 to 1 (0,0 when released)
+function joystick(el,onMove,onTap){
+  const knob=el.querySelector('.knob');let id=null;
+  const set=e=>{const r=el.getBoundingClientRect(),m=r.width/2-knob.offsetWidth/2;let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy);if(d>m){dx*=m/d;dy*=m/d}knob.style.transform='translate('+dx+'px,'+dy+'px)';onMove(dx/m,dy/m)};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(onTap())return;id=e.pointerId;el.setPointerCapture(id);set(e)});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
+  const up=e=>{if(e.pointerId!==id)return;id=null;knob.style.transform='';onMove(0,0)};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+}
 const touches=new Map();
 wrap.addEventListener('pointerdown',e=>{
   if(ac&&ac.state==='suspended')ac.resume();
@@ -385,7 +409,7 @@ function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=pa
 pb.onclick=togglePause;
 sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
-mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';document.querySelector('.pad[data-p="1"]').hidden=!two;reset()};
+mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';document.getElementById('ctl1').hidden=!two;reset()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 setLook(localStorage.getItem('look-doolhof')||'retro');
 resize();reset();requestAnimationFrame(loop);

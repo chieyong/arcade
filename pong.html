@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg) radial-gradient(var(--dot) 1.5px,transparent 
 </style>
 </head>
 <body>
-<a class="back" href="./" style="position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;z-index:5;min-height:44px;display:flex;align-items:center;padding:0 6px;color:inherit;font:600 15px system-ui,sans-serif;text-decoration:none;opacity:.8">‹ Menu</a>
+<a class="back" href="./" aria-label="Exit" title="Exit" style="position:absolute;top:max(6px,env(safe-area-inset-top));left:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg></a>
 <style>
 h1{font-size:clamp(26px,7vw,52px);font-weight:400;margin:2px 0 8px;padding:0 76px;text-align:center;line-height:1.05;transform:rotate(-2deg)}
 #box{flex:1;width:100%;max-width:1000px;border:4px solid #111;box-shadow:7px 7px 0 #111;background:var(--scr);display:flex;transform:rotate(.4deg)}
@@ -59,6 +59,12 @@ body.retro{background:#0d0b26;color:#fff;font-family:system-ui,sans-serif;letter
 .retro #msg span,.retro #msg small,.retro #msg ul{font-family:system-ui,sans-serif}
 .retro #msg .opts [aria-pressed=true]{background:#35d0ff;color:#000}
 .retro #msg .opts .go{background:#ffcf1f;color:#000;border-color:#ffcf1f}
+/* compact chrome so the field gets the room */
+h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw,30px)!important}
+.retro h1{font-size:clamp(14px,4.4vw,20px)!important;margin-top:8px!important;margin-bottom:8px!important}
+#bar{margin-top:6px!important}
+#bar button{min-height:40px}
+#box{margin-bottom:2px}
 </style>
 <h1>Pong</h1>
 <div id="box"><div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div></div>
@@ -223,6 +229,8 @@ function draw(){
   ctx.restore();
 }
 function loop(){if(state==='play'&&!paused)step();draw();requestAnimationFrame(loop)}
+// score history, shown in the menu under Scores: game, text, value to rank by, date and time
+function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
 // messages
 function el(t,s){const e=document.createElement(t);if(s!=null)e.textContent=s;return e}
 function intro(){
@@ -258,7 +266,7 @@ function stdRows(){
   return r;
 }
 
-function endMsg(w){msg.innerHTML='';msg.append(el('b',(two?HERO[w].n:w?'MAGMA (CPU)':'YOU')+(w||two?' WINS!':' WIN!')),el('span',score[0]+' – '+score[1]),el('small','Tap for a rematch'));msg.style.display='flex'}
+function endMsg(w){saveScore('pong',(two?HERO[0].n+' ':'You ')+score[0]+' – '+score[1]+(two?' '+HERO[1].n:' CPU')+(two?'':' · '+LV[lv][0]),score[0]-score[1],'match');msg.innerHTML='';msg.append(el('b',(two?HERO[w].n:w?'MAGMA (CPU)':'YOU')+(w||two?' WINS!':' WIN!')),el('span',score[0]+' – '+score[1]),el('small','Tap for a rematch'));msg.style.display='flex'}
 // input
 function toLogical(e){
   const r=wrap.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top;

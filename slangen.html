@@ -19,7 +19,7 @@ body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#1a2246 0%,var(--bg)
 </style>
 </head>
 <body>
-<a class="back" href="./" style="position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;z-index:5;min-height:44px;display:flex;align-items:center;padding:0 6px;color:inherit;font:600 15px system-ui,sans-serif;text-decoration:none;opacity:.8">‹ Menu</a>
+<a class="back" href="./" aria-label="Exit" title="Exit" style="position:absolute;top:max(6px,env(safe-area-inset-top));left:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg></a>
 <style>
 h1{font:800 clamp(26px,7.5vw,38px)/1.1 Outfit,system-ui,sans-serif;margin:8px 0 10px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--p1),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .seg{display:flex;width:270px;margin:0 0 12px;padding:4px;gap:4px;background:rgba(255,255,255,.06);border-radius:999px}
@@ -68,6 +68,15 @@ body.retro{--bg:#0a1a10;--ink:#d8ffc4;--p1:#9cff3a;--p2:#ff4fd8;background:var(-
 .retro .pad{border-radius:14px;background:rgba(10,26,16,.7);border:2px solid rgba(156,255,58,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
 .retro .pad button{border-radius:10px;border:0;background:rgba(156,255,58,.12)}
 .retro .pad button:active,.retro .pad button.hit{background:var(--c);color:var(--bg)}
+#style{display:none!important}
+#score{margin:0 0 4px!important;height:22px}
+.pad{margin-top:6px!important;height:72px!important}.pad[data-p="1"]{margin:0 auto 6px!important}
+.pad button{top:3px!important}
+/* compact chrome so the field gets the room */
+h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw,30px)!important}
+.retro h1{font-size:clamp(14px,4.4vw,20px)!important;margin-top:8px!important;margin-bottom:8px!important}
+#bar{margin-top:6px!important}
+#bar button{min-height:40px}
 </style>
 <h1>Viper Clash</h1>
 <div id="style" class="seg" role="group" aria-label="Game type"><button data-s="0" aria-pressed="true">Duel</button><button data-s="2" aria-pressed="false">Trail</button><button data-s="1" aria-pressed="false">Solo</button></div>
@@ -162,12 +171,12 @@ function endRound(dead){
   beep(110,.5,'sawtooth',.07);state='between';
   setTimeout(()=>{
     if(solo){
-      const rec=eaten>best;if(rec){best=eaten;try{localStorage.setItem('slangen-best',best)}catch(e){}}
+      saveScore('slangen',eaten+(eaten===1?' orb':' orbs')+' · '+LV[lv][0],eaten,'high');const rec=eaten>best;if(rec){best=eaten;try{localStorage.setItem('slangen-best',best)}catch(e){}}
       state='over';show(rec?'New record!':'Crash!',eaten+(eaten===1?' orb':' orbs')+' · record '+best,'Tap to play again');return;
     }
     const w=dead[0]&&dead[1]?-1:dead[0]?1:0;
     if(w>=0)score[w]++;
-    if(score[0]>=WIN||score[1]>=WIN){state='over';const v=score[0]>=WIN?0:1;show(two?NAME[v]+' wins!':v?'Computer wins':'You win!',score[0]+' – '+score[1],'Tap for a rematch')}
+    if(score[0]>=WIN||score[1]>=WIN){state='over';const v=score[0]>=WIN?0:1;saveScore('slangen',(two?'Green ':'You ')+score[0]+' – '+score[1]+(two?' Pink':' CPU')+' · '+(trail?'Trail':'Duel'),Math.max(...score),'match');show(two?NAME[v]+' wins!':v?'Computer wins':'You win!',score[0]+' – '+score[1],'Tap for a rematch')}
     else{state='round';show(w<0?'Draw':(two?NAME[w]:w?'Computer':'You')+(w===0&&!two?' take':' takes')+' the round',score[0]+' – '+score[1],'Tap for the next round')}
   },900);
 }
@@ -278,12 +287,16 @@ function setLook(v){
   try{localStorage.setItem('look-slangen',v)}catch(e){}
 }
 setLook(localStorage.getItem('look-slangen')||'retro');
+// score history, shown in the menu under Scores: game, text, value to rank by, date and time
+function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
+function pickMode(v){document.querySelector('#style [data-s="'+v+'"]').click()}
 function intro(){
   const how=two?'Each player steers with their own ◀ ▶ (turn left / right).':'Steer with ◀ ▶ (turn left / right) or swipe.';
   if(solo)show('New game',how,'Eat orbs and grow · record '+best);
   else if(trail)show('New game',how,'Your trail stays · whoever crashes loses · first to 5 rounds wins');
   else show('New game',how,'Eat orbs to grow · whoever crashes loses · first to 5 rounds wins');
-  const rows=solo?[['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]]:stdRows();
+  const mode=['Mode',[['Duel',!solo&&!trail,()=>pickMode('0')],['Trail',trail,()=>pickMode('2')],['Solo',solo,()=>pickMode('1')]]];
+  const rows=solo?[mode,['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]]:[mode,...stdRows()];
   rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);
   choices(rows,()=>{if(state==='ready')start()});
 }

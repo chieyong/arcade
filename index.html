@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Arcade Cabinet</title>
-<meta name="claude:search" content="Start menu of a collection of classic games for the phone: Pong, Air Hockey, Viper Clash, Shadow Maze and Star Sentry. Play each game against the computer or with two players on one screen. Opens with a short neon intro animation. Dark page with big game cards.">
+<meta name="claude:search" content="Start menu of a collection of classic games for the phone: Pong, Air Hockey, Viper Clash, Shadow Maze and Star Sentry. Play each game against the computer or with two players on one screen. Opens with a short neon intro animation. A Scores button shows saved results of every game with date and time. Dark page with big game cards.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0b2a">
@@ -24,6 +24,19 @@ a.card:active{transform:scale(.98)}
 a.card svg{display:block;width:100%;height:auto}
 a.card b{font:800 20px Orbitron,system-ui,sans-serif;padding:12px 14px 2px}
 a.card span{padding:0 14px 14px;opacity:.75;font-size:14px}
+.pill{font:700 15px system-ui,sans-serif;color:#fff;background:#2a2066;border:2px solid #5b4bd6;border-radius:999px;padding:8px 18px;min-height:40px;cursor:pointer}
+p.sub .pill{margin-top:-12px}
+#scores{position:fixed;inset:0;z-index:8;background:rgba(5,3,20,.75);display:flex;align-items:flex-end;justify-content:center}
+#scores[hidden]{display:none}
+#scores .sheet{width:100%;max-width:520px;max-height:85vh;overflow:auto;background:#1b1446;border-radius:20px 20px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+#scores .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#scores .head b{font:800 22px Orbitron,system-ui,sans-serif}
+#scores h3{font:800 16px Orbitron,system-ui,sans-serif;margin:16px 0 6px}
+#scores h4{font:600 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:1px;opacity:.6;margin:8px 0 4px}
+#scores ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+#scores li{display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px;font-size:14px}
+#scores li time{opacity:.6;white-space:nowrap;font-size:13px}
+#scores .none{opacity:.5;font-size:14px;margin:4px 0}
 /* intro: short neon animation when the app opens, tap to skip */
 #intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:hidden;background:#07051a;cursor:pointer;transition:opacity .45s}
 #intro.out{opacity:0;pointer-events:none}
@@ -43,6 +56,8 @@ a.card span{padding:0 14px 14px;opacity:.75;font-size:14px}
 <div id="intro" role="button" aria-label="Skip intro" hidden><div class="sun"></div><div class="grid"></div><div class="t"><b>ARCADE<br>CABINET</b><i>PRESS START</i></div></div>
 <h1>Arcade Cabinet</h1>
 <p class="sub">Classics for 1 or 2 players on one screen</p>
+<p class="sub"><button id="scoresBtn" class="pill">🏆 Scores</button></p>
+<div id="scores" hidden><div class="sheet"><div class="head"><b>Scores</b><button id="scoresClose" class="pill" aria-label="Close">✕</button></div><div id="scoreList"></div></div></div>
 <main id="list"></main>
 <script>
 {
@@ -59,6 +74,25 @@ const games=[
    art:'<rect width="300" height="150" fill="#0b1020"/><g fill="#e8ecff" opacity=".5"><circle cx="30" cy="20" r="1.5"/><circle cx="270" cy="40" r="1.5"/><circle cx="60" cy="110" r="1"/><circle cx="250" cy="120" r="1"/><circle cx="150" cy="70" r="1"/></g><g fill="none" stroke="#ffc94a" stroke-width="3"><ellipse cx="100" cy="30" rx="16" ry="5" transform="rotate(-20 100 30)"/><ellipse cx="200" cy="30" rx="16" ry="5" transform="rotate(-20 200 30)"/></g><circle cx="100" cy="30" r="8" fill="#ffc94a"/><circle cx="200" cy="30" r="8" fill="#ffc94a"/><g fill="#ff5c8a"><path d="M137 62 a13 13 0 0 1 26 0 v3 h-26z"/></g><g stroke="#ff5c8a" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M142 65 q2 6 -1 11 M150 65 q2 6 -1 11 M158 65 q2 6 -1 11"/></g><circle cx="145" cy="58" r="2" fill="#0b1020"/><circle cx="155" cy="58" r="2" fill="#0b1020"/><path d="M90 60 l9 11 -9 11 -9 -11z M210 60 l9 11 -9 11 -9 -11z" fill="#39d0ff"/><rect x="148" y="88" width="4" height="12" rx="2" fill="#3df5a7"/><path d="M150 108 q8 14 18 28 q-18 -6 -36 0 q10 -14 18 -28z" fill="#3df5a7"/><ellipse cx="150" cy="124" rx="3.5" ry="6" fill="#fff" opacity=".85"/>'}
 ];
 document.getElementById('list').innerHTML=games.map(g=>`<a class="card" href="${g.href}"><svg viewBox="0 0 300 150" aria-hidden="true">${g.art}</svg><b>${g.name}</b><span>${g.info}</span></a>`).join('');
+// scores: every finished game is saved with date and time
+const NAMES={pong:'Pong',airhockey:'Air Hockey',slangen:'Viper Clash',doolhof:'Shadow Maze',sterren:'Star Sentry'};
+const when=d=>new Date(d).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function showScores(){
+  let all=[];try{all=JSON.parse(localStorage.getItem('arcade-scores')||'[]')}catch(e){}
+  const li=x=>'<li><span>'+esc(x.txt)+'</span><time>'+when(x.d)+'</time></li>';
+  document.getElementById('scoreList').innerHTML=Object.keys(NAMES).map(g=>{
+    const mine=all.filter(x=>x.g===g),high=mine.filter(x=>x.kind==='high').sort((a,b)=>b.val-a.val).slice(0,5),games=mine.filter(x=>x.kind==='match').reverse().slice(0,5);
+    let h='<h3>'+NAMES[g]+'</h3>';
+    if(high.length)h+='<h4>Best</h4><ol>'+high.map(li).join('')+'</ol>';
+    if(games.length)h+='<h4>Latest games</h4><ol>'+games.map(li).join('')+'</ol>';
+    return h+(mine.length?'':'<p class="none">No scores yet</p>');
+  }).join('');
+  document.getElementById('scores').hidden=false;
+}
+document.getElementById('scoresBtn').onclick=showScores;
+document.getElementById('scoresClose').onclick=()=>document.getElementById('scores').hidden=true;
+document.getElementById('scores').addEventListener('click',e=>{if(e.target.id==='scores')e.target.hidden=true});
 // intro once per visit; skipped with reduced motion
 const intro=document.getElementById('intro');
 if(!sessionStorage.getItem('introSeen')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
