@@ -74,11 +74,11 @@ h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw
 #bar button{min-height:40px}
 #box{margin-bottom:2px}
 /* slider bars: the full width, finger position = paddle position (P1 below, P2 above the field) */
-.sl{position:relative;flex:none;width:100%;max-width:640px;height:48px;margin:6px 0 0;border:3px solid #111;background:#fff;box-shadow:3px 3px 0 #111;touch-action:none}
+.sl{position:relative;flex:none;width:100%;max-width:1000px;height:48px;margin:6px 0 0;border:3px solid #111;background:#fff;box-shadow:3px 3px 0 #111;touch-action:none}
 .sl.top{margin:0 0 8px}
 .sl[hidden]{display:none}
 .sl::before{content:"";position:absolute;left:14px;right:14px;top:20px;height:2px;background:rgba(0,0,0,.2)}
-.sl .knob{position:absolute;left:4px;top:5px;width:64px;height:32px;background:var(--c);border:3px solid #111;pointer-events:none}
+.sl .knob{position:absolute;left:4px;top:5px;width:64px;height:32px;background:var(--c);border:3px solid #111;box-sizing:border-box;pointer-events:none}
 .retro .sl{border:2px solid #35d0ff;background:#06051a;box-shadow:none;border-radius:6px}
 .retro .sl::before{background:rgba(255,255,255,.18)}
 .retro .sl .knob{border:0;top:7px}
@@ -252,13 +252,14 @@ function loop(){if(state==='play'&&!paused)step();draw();syncSl();requestAnimati
 const sls=[...document.querySelectorAll('.sl')].sort((a,b)=>a.dataset.p-b.dataset.p);
 sls.forEach(el=>{
   const i=+el.dataset.p;let id=null;
-  const set=e=>{const r=el.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-r.left-36)/(r.width-72)));tg[i]=PH/2+(H-PH)*f};
+  const set=e=>{const w=wrap.getBoundingClientRect();tg[i]=(e.clientX-w.left-ox)/scale};
   el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(state!=='play'){start();return}if(paused){togglePause();return}id=e.pointerId;try{el.setPointerCapture(id)}catch(x){}set(e)});
   el.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
   const up=e=>{if(e.pointerId!==id)return;id=null;tg[i]=null};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
 });
-function syncSl(){sls.forEach((el,i)=>{const f=Math.max(0,Math.min(1,(P[i].y-PH/2)/(H-PH)));el.firstChild.style.transform='translateX('+f*(el.clientWidth-78)+'px)'})}
+// the knob sits exactly above/below the paddle and is just as wide
+function syncSl(){if(!portrait)return;const w=wrap.getBoundingClientRect();sls.forEach((el,i)=>{if(el.hidden)return;const r=el.getBoundingClientRect(),h=ph(P[i])*scale,k=el.firstChild;k.style.width=h+'px';k.style.left=(w.left+ox+(P[i].y)*scale-h/2-r.left-el.clientLeft)+'px'})}
 function layoutSl(){sls[1].hidden=!two;sls.forEach(el=>el.style.display=innerHeight>innerWidth?'':'none')}
 // score history, shown in the menu under Scores: game, text, value to rank by, date and time
 function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
