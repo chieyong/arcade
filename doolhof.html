@@ -149,6 +149,8 @@ function arrive(m){
 function playerChoose(m){
   const[wx,wy]=m.want;
   if(!wall(m.x+wx,m.y+wy))return[wx,wy];
+  // a diagonal push also tries the other direction, so every push moves you
+  if(m.alt&&!wall(m.x+m.alt[0],m.y+m.alt[1]))return m.alt;
   return wall(m.x+m.dx,m.y+m.dy)?[0,0]:[m.dx,m.dy];
 }
 function chaserChoose(e){
@@ -355,7 +357,7 @@ function stdRows(){
 }
 // score history, shown in the menu under Scores: game, text, value to rank by, date and time
 function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
-function steer(i,dx,dy){const p=P[i];if(p)p.want=[dx,dy]}
+function steer(i,dx,dy,alt){const p=P[i];if(p){p.want=[dx,dy];p.alt=alt||null}}
 // joysticks: push the knob, the strongest direction steers (player 2 sits opposite, so it is mirrored)
 function tapAction(){
   if(ac&&ac.state==='suspended')ac.resume();
@@ -365,9 +367,15 @@ function tapAction(){
   return state!=='play';
 }
 document.querySelectorAll('.joy').forEach(el=>{const i=+el.dataset.p;joystick(el,(x,y)=>{
+  const knob=el.querySelector('.knob'),m=el.clientWidth/2-knob.offsetWidth/2;
   if(i){x=-x;y=-y}
-  if(Math.hypot(x,y)<.35)return;
-  if(Math.abs(x)>Math.abs(y))steer(i,Math.sign(x),0);else steer(i,0,Math.sign(y));
+  if(Math.hypot(x,y)<.25)return;
+  const hx=Math.abs(x)>=Math.abs(y),d=hx?[Math.sign(x),0]:[0,Math.sign(y)];
+  // diagonal: keep the other axis as a second choice
+  const alt=Math.min(Math.abs(x),Math.abs(y))>.38?(hx?[0,Math.sign(y)]:[Math.sign(x),0]):null;
+  steer(i,d[0],d[1],alt);
+  // the knob snaps to the four directions
+  const k=i?-m:m;knob.style.transform='translate('+d[0]*k+'px,'+d[1]*k+'px)';
 },tapAction)});
 
 // joystick: drag the knob, onMove gets x and y from -1 to 1 (0,0 when released)
