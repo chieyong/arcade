@@ -30,10 +30,19 @@ button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
 #joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);touch-action:none;z-index:2}
 #joy .knob{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:var(--joy,#3df5a7);box-shadow:0 0 18px var(--joy,#3df5a7);pointer-events:none;opacity:.85}
 #joy .grip{position:absolute;right:-8px;top:-8px;width:32px;height:32px;min-height:0;flex:none;padding:0;border-radius:50%;font-size:16px;background:rgba(40,48,90,.9);border:1px solid rgba(255,255,255,.18)}
+#gear{position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;z-index:6;flex:none;width:44px;min-height:44px;font-size:20px;background:transparent;opacity:.8}
+#opts{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 50px);right:12px;z-index:7;display:grid;gap:10px;padding:14px;border-radius:18px;background:rgba(20,26,52,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#opts[hidden]{display:none}
+#opts label{font:600 13px Outfit,system-ui,sans-serif;opacity:.7;margin-bottom:-4px}
+.seg{display:flex;width:200px;padding:4px;gap:4px;background:rgba(255,255,255,.06);border-radius:999px}
+.seg button{flex:1;border-radius:999px;min-height:34px;background:transparent}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </style>
 </head>
 <body>
 <a class="back" href="./" style="position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;z-index:5;min-height:44px;display:flex;align-items:center;padding:0 6px;color:inherit;font:600 15px system-ui,sans-serif;text-decoration:none;opacity:.8">‹ Menu</a>
+<button id="gear" aria-label="Instellingen" aria-expanded="false">⚙</button>
+<div id="opts" hidden><label>Controller</label><div class="seg" id="side"><button data-v="l">Links</button><button data-v="r">Rechts</button></div></div>
 <h1>Sterrenwacht</h1>
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div><div id="joy"><div class="knob"></div><button class="grip" aria-label="Controller verschuiven">✥</button></div></div>
 <div id="bar"><button id="mode">1 speler</button><button id="lvl">Normaal</button><button id="snd">Geluid</button><button id="pause">Pauze</button></div>
@@ -233,7 +242,7 @@ function loop(t){
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
 function intro(){
-  show('Tik om te starten',two?'Om de beurt: eerst Groen, dan Roze. Wie de meeste punten haalt wint.':'Stuur met de mini-controller, je schiet vanzelf. Verschuif hem met ✥. Pijltjes werken ook.','Hou de golven tegen voor ze de grond raken · blauwe bol = dubbel schot · record '+best);
+  show('Tik om te starten',two?'Om de beurt: eerst Groen, dan Roze. Wie de meeste punten haalt wint.':'Stuur met de mini-controller, je schiet vanzelf. Verschuif hem met ✥, of kies links/rechts bij ⚙.','Hou de golven tegen voor ze de grond raken · blauwe bol = dubbel schot · record '+best);
 }
 wrap.addEventListener('pointerdown',e=>{
   if(ac&&ac.state==='suspended')ac.resume();
@@ -267,6 +276,18 @@ grip.addEventListener('pointermove',e=>{
   const r=wrap.getBoundingClientRect();joyPos=[(e.clientX-r.left+44)/r.width,(e.clientY-r.top+44)/r.height];placeJoy();
 });
 grip.addEventListener('pointerup',()=>{try{localStorage.setItem('sterren-joy',JSON.stringify(joyPos))}catch(e){}});
+// settings: controller left or right (remembered)
+const gear=document.getElementById('gear'),opts=document.getElementById('opts');
+function pickSide(v){document.querySelectorAll('#side button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+document.querySelectorAll('#side button').forEach(b=>b.onclick=()=>{
+  const r=wrap.getBoundingClientRect(),x=74/r.width;
+  joyPos=[b.dataset.v==='l'?x:1-x,joyPos?joyPos[1]:1-74/r.height];placeJoy();pickSide(b.dataset.v);
+  try{localStorage.setItem('sterren-joy',JSON.stringify(joyPos));localStorage.setItem('sterren-side',b.dataset.v)}catch(e){}
+});
+pickSide(localStorage.getItem('sterren-side')||'r');
+function openOpts(open){opts.hidden=!open;gear.setAttribute('aria-expanded',open);if(open&&state==='play'&&!paused)togglePause()}
+gear.onclick=()=>openOpts(opts.hidden);
+addEventListener('pointerdown',e=>{if(!opts.hidden&&!e.target.closest('#opts,#gear')){e.stopPropagation();e.preventDefault();openOpts(false)}},true);
 const keys=new Set();
 const kd=()=>{keyDir=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0)};
 addEventListener('keydown',e=>{
