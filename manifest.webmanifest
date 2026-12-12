@@ -1,6 +1,6 @@
 {
-  "name": "Arcadekast",
-  "short_name": "Arcadekast",
+  "name": "Arcade Cabinet",
+  "short_name": "Arcade",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

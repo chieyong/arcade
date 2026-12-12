@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Doolhofjacht</title>
-<meta name="claude:search" content="Een doolhofspel in een strakke neonstijl voor de telefoon. Je bent Vonk, een lichtbolletje dat door een gloeiend doolhof zoeft en alle lichtpuntjes opeet, terwijl stekelige Schimmen je achtervolgen. Een zonnester maakt de Schimmen even bang, dan kun je ze vangen. Solo met record en steeds snellere levels, of met twee spelers tegelijk in één doolhof: wie de meeste punten pakt wint. Besturing door te vegen.">
+<title>Shadow Maze</title>
+<meta name="claude:search" content="Shadow Maze: a neon maze game for the phone. You are Spark, a ball of light racing through a glowing maze eating all the lights while spiky Shades chase you. Side tunnels take you to the other side. A sun star scares the Shades so you can catch them. Solo with record and faster levels, or two players at once in one maze: most points wins. Steer with a joystick below the maze or by swiping. Modern neon or retro pixel look.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--ink:#e8ecff;--p1:#3df5a7;--p2:#ff5c8a}
 *{box-sizing:border-box;min-width:0}
@@ -27,33 +27,76 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{flex:1 1 0;font:600 clamp(13px,3.8vw,15px) Outfit,system-ui,sans-serif;min-height:44px;padding:0 4px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer;white-space:nowrap}
 button:active{background:rgba(255,255,255,.16)}
 button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
+.opts{pointer-events:auto;display:grid;gap:8px;margin-top:6px}
+.opts .row{display:flex;gap:4px;margin:0;align-items:center}
+.opts em{font:600 12px system-ui,sans-serif;font-style:normal;opacity:.7;width:44px;text-align:left;flex:none}
+.opts .row button{flex:1;min-height:36px;font-size:13px;padding:0 1px}
+.opts .go{min-height:46px;font-size:17px;margin-top:2px}
+.opts [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.opts .go{background:#ffc94a;color:var(--bg)}
+/* retro look */
+body.retro{background:#000;font-family:system-ui,sans-serif}
+.retro h1{font:400 clamp(16px,5vw,26px)/1.2 "Press Start 2P",monospace;margin:14px 0 12px;-webkit-background-clip:border-box;background-clip:border-box;background:none;color:var(--rc,#ffd23f);text-shadow:3px 3px 0 #333}
+.retro button{font-family:system-ui,sans-serif;border:2px solid rgba(255,255,255,.45);border-radius:8px;background:#000;color:#fff}
+.retro button:active{background:#222}
+.retro #msg div{background:rgba(0,0,0,.9);border:2px solid rgba(255,255,255,.4);border-radius:10px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.retro #msg b{font:400 clamp(14px,4.2vw,20px)/1.4 "Press Start 2P",monospace;color:var(--rc,#ffd23f)}
+.retro #msg span,.retro #msg small{font-family:system-ui,sans-serif}
+.retro .opts [aria-pressed=true]{background:#fff;color:#000}
+.retro .opts .go{background:var(--rc,#ffd23f);color:#000;border-color:var(--rc,#ffd23f)}
+.retro .pad,.retro #joy{border-radius:10px;background:#000;border:2px solid rgba(255,255,255,.35)}
+.retro .pad button{border-radius:6px;border:0;background:#1c1c1c}
+:root{--rc:#ffc94a}
+.ctl{display:flex;justify-content:center;gap:16px;width:100%;max-width:520px;flex:none;margin:6px 0 0}
+.ctl.top{margin:0 0 6px}
+.ctl[hidden]{display:none}
+.ctl.duo{justify-content:space-between;padding:0 6px}
+.joy{position:relative;flex:none;width:88px;height:88px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);touch-action:none}
+.joy .knob{position:absolute;left:21px;top:21px;width:44px;height:44px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c);pointer-events:none;opacity:.9}
+.joy[hidden]{display:none}
+.retro .joy{border-radius:14px;background:#000;border:2px solid rgba(255,255,255,.35)}
+.retro .joy .knob{border-radius:8px;box-shadow:none}
+/* compact chrome so the field gets the room */
+h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw,30px)!important}
+.retro h1{font-size:clamp(14px,4.4vw,20px)!important;margin-top:8px!important;margin-bottom:8px!important}
+#bar{margin-top:6px!important}
+#bar button{min-height:40px}
 </style>
 </head>
 <body>
-<a class="back" href="./" style="position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;z-index:5;min-height:44px;display:flex;align-items:center;padding:0 6px;color:inherit;font:600 15px system-ui,sans-serif;text-decoration:none;opacity:.8">‹ Menu</a>
-<h1>Doolhofjacht</h1>
+<a class="back" href="./" aria-label="Exit" title="Exit" style="position:absolute;top:max(6px,env(safe-area-inset-top));left:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg></a>
+<h1>Shadow Maze</h1>
+<div class="ctl top" id="ctl1" hidden><div class="joy" data-p="1" style="--c:var(--p2)" aria-label="Joystick Pink"><div class="knob"></div></div></div>
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
-<div id="bar"><button id="mode">1 speler</button><button id="lvl">Normaal</button><button id="snd">Geluid</button><button id="pause">Pauze</button></div>
+<div class="ctl"><div class="joy" data-p="0" style="--c:var(--p1)" aria-label="Joystick Green"><div class="knob"></div></div></div>
+<div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
 <script>
 {
 // Own maze: left half, mirrored. # wall, . light dot, o sun star
-const HALF=["########","#o.....#","#.##.#.#","#.#..#..","#.#.##.#","#......#","###.#.##","#...#...","#.#.###.","#.#.....","#.###.#.","#.....#.","#.#.#.#.","#.#.#...","#...###.","##.#....","#o.#.##.","#.......","#.##.#.#","#....#..","########"];
+const HALF=["########","#o.....#","#.##.#.#","#.#..#..","#.#.##.#","#......#","###.#.##","#...#...","#.#.###.","#.#.....","#.###.#.","......#.","#.#.#.#.","#.#.#...","#...###.","##.#....","#o.#.##.","#.......","#.##.#.#","#....#..","########"];
 const MAP=HALF.map(l=>l+[...l.slice(0,7)].reverse().join(''));
 const W=MAP[0].length,H=MAP.length,HUD=1.3;
 const HOME=[7,9],SPAWN=[[7,17],[7,3]];
-const COL=['#3df5a7','#ff5c8a'],NAME=['Groen','Roze'];
+const COL=['#3df5a7','#ff5c8a'],NAME=['Green','Pink'];
 const SHADE=['#ff4d5e','#a66bff','#ff8a3d','#7d6bff'];
 // name, chaser speed (cells/s), chance of a random turn, scared seconds
-const LV=[['Makkelijk',4.2,.35,8],['Normaal',5.2,.15,6],['Moeilijk',6.1,.04,4.5]];
+const LV=[['Easy',4.2,.35,8],['Normal',5.2,.15,6],['Hard',6.1,.04,4.5]];
 const PSPEED=6.4;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
-let two=false,lv=1,sound=true,state='ready',paused=false,cs=20,ox=0,oy=0,dpr=1;
+let retro=false,HF='Outfit,system-ui,sans-serif',two=false,lv=1,sound=true,state='ready',paused=false,cs=20,ox=0,oy=0,dpr=1;
 let P=[],E=[],dots=null,left=0,level=1,scared=0,chain=0,last=0,clock=0,pops=[],ac=null,wait=0;
 let best=+(localStorage.getItem('doolhof-best')||0);
-const wall=(x,y)=>y<0||y>=H||x<0||x>=W||MAP[y][x]==='#';
+// a row open at the edge is a tunnel to the other side
+const wrapX=x=>(x+W)%W;
+// draw a pixel sprite (rows of '#') centred on x,y
+function spr(rows,x,y,px,c){ctx.fillStyle=c;const h=rows.length,w=rows[0].length;for(let r=0;r<h;r++)for(let k=0;k<w;k++)if(rows[r][k]==='#')ctx.fillRect(x+(k-w/2)*px,y+(r-h/2)*px,px+.5,px+.5)}
+const HERO=[" ##### ","#######","#######","#######","#######","#######"," ##### "];
+const SH1=["#   #   #"," # ### # ","  #####  ","#########"," ####### ","#########","  #####  "," # ### # ","#   #   #"],SH2=["    #    ","  #####  "," ####### ","#########","#########","#########"," ####### ","  #####  ","    #    "];
+const STAR=["   #   ","  ###  ","#######"," ##### ","  ###  "," ## ## ","#     #"];
+const wall=(x,y)=>y<0||y>=H||MAP[y][wrapX(x)]==='#';
 // distance to the chasers' home, to send caught chasers back
-const homeDist=(()=>{const d=new Map(),k=(x,y)=>y*W+x,q=[HOME];d.set(k(...HOME),0);while(q.length){const[x,y]=q.shift();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(!wall(x+a,y+b)&&!d.has(k(x+a,y+b))){d.set(k(x+a,y+b),d.get(k(x,y))+1);q.push([x+a,y+b])}}return(x,y)=>d.get(k(x,y))??99})();
+const homeDist=(()=>{const d=new Map(),k=(x,y)=>y*W+x,q=[HOME];d.set(k(...HOME),0);while(q.length){const[x,y]=q.shift();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=wrapX(x+a),Y=y+b;if(!wall(X,Y)&&!d.has(k(X,Y))){d.set(k(X,Y),d.get(k(x,y))+1);q.push([X,Y])}}}return(x,y)=>d.get(k(x,y))??99})();
 function resize(){
   const r=wrap.getBoundingClientRect();dpr=devicePixelRatio||1;
   cv.width=r.width*dpr;cv.height=r.height*dpr;
@@ -93,7 +136,7 @@ function travel(m,dist,choose){
     }
     const need=1-m.p;
     if(dist<need){m.p+=dist;return}
-    dist-=need;m.x+=m.dx;m.y+=m.dy;m.p=0;arrive(m);
+    dist-=need;m.x=wrapX(m.x+m.dx);m.y+=m.dy;m.p=0;arrive(m);
   }
 }
 function arrive(m){
@@ -101,11 +144,13 @@ function arrive(m){
   const d=dots[m.y][m.x];if(!d)return;
   dots[m.y][m.x]=0;left--;
   if(d===1){m.score+=10;beep(m.i?1180:990,.03,'triangle',.03)}
-  else{m.score+=50;scared=LV[lv][3]*Math.max(.5,1-(level-1)*.1);chain=0;E.forEach(e=>{if(e.mode!=='eyes'&&e.delay<=0){e.mode='scared';if(e.p>0){e.x+=e.dx;e.y+=e.dy;e.p=1-e.p;e.dx=-e.dx;e.dy=-e.dy}}});beep(300,.35,'sawtooth',.05,900)}
+  else{m.score+=50;scared=LV[lv][3]*Math.max(.5,1-(level-1)*.1);chain=0;E.forEach(e=>{if(e.mode!=='eyes'&&e.delay<=0){e.mode='scared';if(e.p>0){e.x=wrapX(e.x+e.dx);e.y+=e.dy;e.p=1-e.p;e.dx=-e.dx;e.dy=-e.dy}}});beep(300,.35,'sawtooth',.05,900)}
 }
 function playerChoose(m){
   const[wx,wy]=m.want;
   if(!wall(m.x+wx,m.y+wy))return[wx,wy];
+  // a diagonal push also tries the other direction, so every push moves you
+  if(m.alt&&!wall(m.x+m.alt[0],m.y+m.alt[1]))return m.alt;
   return wall(m.x+m.dx,m.y+m.dy)?[0,0]:[m.dx,m.dy];
 }
 function chaserChoose(e){
@@ -131,7 +176,7 @@ function update(dt){
     if(!p.alive){if(p.lives>0&&(p.back-=dt)<=0){const[x,y]=SPAWN[p.i];Object.assign(p,mover(x,y,p.i?1:-1,0),{alive:true,safe:2})}continue}
     p.safe=Math.max(0,p.safe-dt);
     // instant reversal mid-corridor
-    if(p.p>0&&p.want[0]===-p.dx&&p.want[1]===-p.dy){p.x+=p.dx;p.y+=p.dy;p.dx=-p.dx;p.dy=-p.dy;p.p=1-p.p}
+    if(p.p>0&&p.want[0]===-p.dx&&p.want[1]===-p.dy){p.x=wrapX(p.x+p.dx);p.y+=p.dy;p.dx=-p.dx;p.dy=-p.dy;p.p=1-p.p}
     travel(p,PSPEED*(1+(level-1)*.03)*dt,playerChoose);
   }
   for(const e of E){
@@ -166,16 +211,16 @@ function caught(p,e){
 function cleared(){
   state='between';beep(880,.3,'triangle',.06,1760);
   if(two){setTimeout(over,900);return}
-  setTimeout(()=>{state='level';show('Level '+level+' klaar!','Score '+P[0].score,'Tik voor level '+(level+1))},900);
+  setTimeout(()=>{state='level';show('Level '+level+' cleared!','Score '+P[0].score,'Tap for level '+(level+1))},900);
 }
 function over(){
   state='over';
   if(!two){
-    const s=P[0].score,rec=s>best;if(rec){best=s;try{localStorage.setItem('doolhof-best',best)}catch(e){}}
-    show(rec?'Nieuw record!':'Gevangen!','Score '+s+' · level '+level+' · record '+best,'Tik om opnieuw te spelen');return;
+    const s=P[0].score,rec=s>best;saveScore('doolhof',s+' points · level '+level+' · '+LV[lv][0],s,'high');if(rec){best=s;try{localStorage.setItem('doolhof-best',best)}catch(e){}}
+    show(rec?'New record!':'Caught!','Score '+s+' · level '+level+' · record '+best,'Tap to play again');return;
   }
-  const[a,b]=P.map(p=>p.score);
-  show(a===b?'Gelijkspel!':NAME[a>b?0:1]+' wint!',a+' – '+b,'Tik voor een revanche');
+  const[a,b]=P.map(p=>p.score);saveScore('doolhof','Green '+a+' – '+b+' Pink',Math.max(a,b),'match');
+  show(a===b?'Draw!':NAME[a>b?0:1]+' wins!',a+' – '+b,'Tap for a rematch');
 }
 // drawing
 function wallPath(){
@@ -191,6 +236,7 @@ function wallPath(){
 }
 function drawPlayer(p){
   const[x,y]=pos(p),cx=(x+.5)*cs,cy=(y+.5)*cs,c=COL[p.i],r=cs*.47;
+  if(retro){if(p.safe>0&&!reduce&&Math.floor(clock*8)%2)return;spr(HERO,cx,cy,cs/8,c);ctx.fillStyle='#000';ctx.fillRect(cx+p.dx*cs*.12-cs*.06+(p.dy?cs*.18:0),cy+p.dy*cs*.12-cs*.06+(p.dx?-cs*.18:0),cs*.13,cs*.13);ctx.fillRect(cx+p.dx*cs*.12-cs*.06-(p.dy?cs*.18:0),cy+p.dy*cs*.12-cs*.06+(p.dx?cs*.18:0),cs*.13,cs*.13);return}
   if(p.safe>0)ctx.globalAlpha=reduce?.55:.45+.4*Math.abs(Math.sin(clock*10));
   const g=ctx.createRadialGradient(cx,cy,0,cx,cy,cs*1.5);g.addColorStop(0,c+'88');g.addColorStop(1,c+'00');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,cs*1.5,0,7);ctx.fill();
@@ -204,12 +250,13 @@ function drawPlayer(p){
   for(const s of[1,-1]){ctx.fillStyle='#0b1020';ctx.beginPath();ctx.arc(ex+qx*s,ey+qy*s,r*.15,0,7);ctx.fill()}
   ctx.globalAlpha=1;
   // name tag while starting, so you see who you are
-  if(p.safe>0&&!two){ctx.fillStyle='#fff';ctx.font='800 '+Math.round(cs*.6)+'px Outfit,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('jij',cx,cy-r-cs*.15)}
+  if(p.safe>0&&!two){ctx.fillStyle='#fff';ctx.font='800 '+Math.round(cs*.6)+'px Outfit,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('you',cx,cy-r-cs*.15)}
 }
 function drawChaser(e){
   const[x,y]=pos(e),cx=(x+.5)*cs,cy=(y+.5)*cs,r=cs*.42;
   const flash=e.mode==='scared'&&scared<1.6&&!reduce&&Math.floor(clock*5)%2;
   const c=e.mode==='scared'?(flash?'#e8ecff':'#4656b8'):SHADE[e.i];
+  if(retro){if(e.delay>0)ctx.globalAlpha=.4;if(e.mode!=='eyes')spr(Math.floor(clock*4)%2?SH1:SH2,cx,cy,cs/9.5,c);ctx.fillStyle=e.mode==='scared'?'#0b1020':'#fff';ctx.fillRect(cx-cs*.17,cy-cs*.17,cs*.34,cs*.34);if(e.mode!=='scared'){ctx.fillStyle='#000';ctx.fillRect(cx-cs*.07+e.dx*cs*.08,cy-cs*.07+e.dy*cs*.08,cs*.14,cs*.14)}ctx.globalAlpha=1;return}
   if(e.mode!=='eyes'){
     if(e.delay>0)ctx.globalAlpha=.4;
     ctx.save();ctx.shadowColor=c;ctx.shadowBlur=cs*.6;ctx.fillStyle=c;ctx.beginPath();
@@ -238,15 +285,19 @@ function draw(){
   ctx.translate(ox,oy);
   const w=W*cs,h=H*cs;
   // walls
+  if(retro){for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(MAP[y][x]==='#'){ctx.fillStyle='#5a2bd6';ctx.fillRect(x*cs,y*cs,cs+.5,cs+.5);ctx.fillStyle='#8f6bff';ctx.fillRect(x*cs,y*cs,cs+.5,cs*.18)}}
+  else{
   ctx.lineCap='round';ctx.lineJoin='round';
   wallPath();ctx.save();ctx.shadowColor='#5b6cff';ctx.shadowBlur=cs*.7;ctx.strokeStyle='#3b48b8';ctx.lineWidth=cs*.5;ctx.stroke();ctx.restore();
   wallPath();ctx.strokeStyle='#8f9bff';ctx.lineWidth=cs*.12;ctx.stroke();
+  }
   // dots
   if(dots){
     const pulse=reduce?1:1+.15*Math.sin(clock*6);
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
       const d=dots[y][x];if(!d)continue;const cx=(x+.5)*cs,cy=(y+.5)*cs;
-      if(d===1){ctx.fillStyle='#ffd98a';ctx.beginPath();ctx.arc(cx,cy,cs*.09,0,7);ctx.fill()}
+      if(d===1){ctx.fillStyle='#ffd98a';if(retro)ctx.fillRect(cx-cs*.1,cy-cs*.1,cs*.2,cs*.2);else{ctx.beginPath();ctx.arc(cx,cy,cs*.09,0,7);ctx.fill()}}
+      else if(retro){if(reduce||Math.floor(clock*4)%2)spr(STAR,cx,cy,cs/9,'#ffc94a')}
       else{
         const g=ctx.createRadialGradient(cx,cy,0,cx,cy,cs*.8);g.addColorStop(0,'rgba(255,201,74,.55)');g.addColorStop(1,'rgba(255,201,74,0)');
         ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,cs*.8,0,7);ctx.fill();
@@ -261,12 +312,12 @@ function draw(){
   for(const q of pops){
     const cx=(q.x+.5)*cs,cy=(q.y+.5)*cs;ctx.globalAlpha=Math.max(0,q.t);
     if(q.ring){ctx.strokeStyle=q.c;ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,cs*(.5+(1-q.t)*3),0,7);ctx.stroke()}
-    else{ctx.fillStyle=q.c;ctx.font='800 '+Math.round(cs*.7)+'px Outfit,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(q.s,cx,cy-(1-q.t)*cs)}
+    else{ctx.fillStyle=q.c;ctx.font='800 '+Math.round(cs*(retro?.5:.7))+'px '+HF;ctx.textAlign='center';ctx.fillText(q.s,cx,cy-(1-q.t)*cs)}
     if(!paused)q.t-=reduce?1:.02;
   }
   ctx.globalAlpha=1;pops=pops.filter(q=>q.t>0);
   // hud above and below the maze
-  ctx.font='800 '+Math.round(cs*.72)+'px Outfit,system-ui,sans-serif';ctx.textBaseline='middle';
+  ctx.font='800 '+Math.round(cs*(retro?.5:.72))+'px '+HF;ctx.textBaseline='middle';
   const by=h+HUD*cs*.55,ty=-HUD*cs*.55;
   if(P[0]){hudText(P[0].score,cs*.3,by,'left',COL[0]);hearts(P[0].lives,w-cs*.5,by,COL[0],-1)}
   if(two&&P[1]){hudText(P[1].score,w-cs*.3,ty,'left',COL[1],1);hearts(P[1].lives,cs*.5,ty,COL[1],1)}
@@ -280,10 +331,62 @@ function loop(t){
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
 function intro(){
-  if(two)show('Tik om te starten','Veeg op je eigen helft om te sturen. Groen speelt onder, Roze boven.','Eet de lichtpuntjes · zonnester = Schimmen vangen · meeste punten wint');
-  else show('Tik om te starten','Veeg om te sturen. Pijltjes werken ook.','Eet alle lichtpuntjes en ontwijk de Schimmen. Een zonnester maakt ze bang · record '+best);
+  if(two)show('New game','Use your own joystick or swipe on your half. Green plays at the bottom, Pink at the top.','Eat the lights · sun star = catch the Shades · most points wins');
+  else show('New game','Steer with the joystick, swipe or arrow keys. The side exits take you to the other side.','Eat all the lights and dodge the Shades. A sun star scares them · record '+best);
+  const rows=stdRows();rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);
+  choices(rows,()=>{if(state==='ready')start()});
 }
-function steer(i,dx,dy){const p=P[i];if(p)p.want=[dx,dy]}
+function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);HF=retro?'"Press Start 2P",monospace':'Outfit,system-ui,sans-serif';try{localStorage.setItem('look-doolhof',v)}catch(e){}}
+// start card: pick the options before each game
+function choices(rows,go){
+  const card=msg.querySelector('div')||msg,box=document.createElement('div');box.className='opts';
+  for(const[label,items]of rows){
+    const row=document.createElement('p');row.className='row';const l=document.createElement('em');l.textContent=label;row.append(l);
+    items.forEach(([t,on,fn])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();intro()};row.append(b)});
+    box.append(row);
+  }
+  const g=document.createElement('button');g.className='go';g.textContent='Start ▶';g.onclick=go;box.append(g);
+  box.addEventListener('pointerdown',e=>e.stopPropagation());
+  card.append(box);
+}
+const LVN=['Easy','Normal','Hard'];
+function stdRows(){
+  const r=[['Players',[['1 player',!two,()=>{if(two)mb.click()}],['2 players',two,()=>{if(!two)mb.click()}]]]];
+  if(!two)r.push(['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]);
+  return r;
+}
+// score history, shown in the menu under Scores: game, text, value to rank by, date and time
+function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
+function steer(i,dx,dy,alt){const p=P[i];if(p){p.want=[dx,dy];p.alt=alt||null}}
+// joysticks: push the knob, the strongest direction steers (player 2 sits opposite, so it is mirrored)
+function tapAction(){
+  if(ac&&ac.state==='suspended')ac.resume();
+  if(state==='ready'||state==='over'){start();return true}
+  if(state==='level'){nextLevel();return true}
+  if(paused){togglePause();return true}
+  return state!=='play';
+}
+document.querySelectorAll('.joy').forEach(el=>{const i=+el.dataset.p;joystick(el,(x,y)=>{
+  const knob=el.querySelector('.knob'),m=el.clientWidth/2-knob.offsetWidth/2;
+  if(i){x=-x;y=-y}
+  if(Math.hypot(x,y)<.25)return;
+  const hx=Math.abs(x)>=Math.abs(y),d=hx?[Math.sign(x),0]:[0,Math.sign(y)];
+  // diagonal: keep the other axis as a second choice
+  const alt=Math.min(Math.abs(x),Math.abs(y))>.38?(hx?[0,Math.sign(y)]:[Math.sign(x),0]):null;
+  steer(i,d[0],d[1],alt);
+  // the knob snaps to the four directions
+  const k=i?-m:m;knob.style.transform='translate('+d[0]*k+'px,'+d[1]*k+'px)';
+},tapAction)});
+
+// joystick: drag the knob, onMove gets x and y from -1 to 1 (0,0 when released)
+function joystick(el,onMove,onTap){
+  const knob=el.querySelector('.knob');let id=null;
+  const set=e=>{const r=el.getBoundingClientRect(),m=r.width/2-knob.offsetWidth/2;let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy);if(d>m){dx*=m/d;dy*=m/d}knob.style.transform='translate('+dx+'px,'+dy+'px)';onMove(dx/m,dy/m)};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(onTap())return;id=e.pointerId;el.setPointerCapture(id);set(e)});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
+  const up=e=>{if(e.pointerId!==id)return;id=null;knob.style.transform='';onMove(0,0)};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+}
 const touches=new Map();
 wrap.addEventListener('pointerdown',e=>{
   if(ac&&ac.state==='suspended')ac.resume();
@@ -309,13 +412,14 @@ addEventListener('keydown',e=>{
   steer(two?k[0]:0,k[1],k[2]);
 });
 const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
-function reset(){state='ready';paused=false;pb.textContent='Pauze';P=[];E=[];level=1;fillDots();intro()}
-function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Verder':'Pauze';paused?show('Pauze','','Tik om verder te gaan'):msg.innerHTML=''}
+function reset(){state='ready';paused=false;pb.textContent='Pause';P=[];E=[];level=1;fillDots();intro()}
+function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
 pb.onclick=togglePause;
-sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Geluid':'Stil'};
+sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
-mb.onclick=()=>{two=!two;mb.textContent=two?'2 spelers':'1 speler';reset()};
+mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';document.getElementById('ctl1').hidden=!two;reset()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+setLook(localStorage.getItem('look-doolhof')||'retro');
 resize();reset();requestAnimationFrame(loop);
 }
 </script>

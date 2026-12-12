@@ -5,19 +5,23 @@ Elk spel speel je tegen de computer of met twee spelers op hetzelfde scherm.
 
 ## Structuur
 
-- `index.html` – startmenu met een kaart per spel (lijst `games` in het script).
-- `pong.html`, `airhockey.html`, `slangen.html`, `doolhof.html`, `sterren.html` – elk spel is één zelfstandig HTML-bestand (HTML, CSS en JS samen), zonder build-stap.
+- `index.html` – startmenu "Arcade Cabinet" met een kaart per spel (lijst `games` in het script) en een korte intro-animatie bij openen (één keer per bezoek, tik om over te slaan).
+- `pong.html` (Pong), `airhockey.html` (Air Hockey), `slangen.html` (Viper Clash), `doolhof.html` (Shadow Maze), `sterren.html` (Star Sentry) – elk spel is één zelfstandig HTML-bestand (HTML, CSS en JS samen), zonder build-stap.
 - `manifest.webmanifest`, `sw.js`, `icons/` – installeerbaar op het beginscherm en offline speelbaar.
 - Hosting: statische site (Netlify), geen build-commando, publish directory = root.
 
 ## Afspraken voor elk spel
 
-- **Taal:** teksten op het scherm in het Nederlands; code (variabelen, functies) in het Engels.
+- **Taal:** alles in het Engels (teksten op het scherm en code).
 - **Mobiel eerst:** staand scherm, besturing met aanraken; muis en toetsenbord werken ook.
 - **1 of 2 spelers:** 2 spelers spelen op één scherm, ieder op een eigen helft (speler 1 onder, speler 2 boven). Tekst voor speler 2 staat op zijn kop.
-- **Vaste knoppenbalk onderaan:** `1 speler/2 spelers`, moeilijkheid (`Makkelijk/Normaal/Moeilijk`, verborgen bij 2 spelers), `Geluid/Stil`, `Pauze/Verder`. Alles op één regel, ook op een scherm van 360px breed.
+- **Startkaart:** bij de start van elk spel kies je in de kaart `Players` (1/2), `Level` (bij 1 speler) en `Look` (Retro of Modern; bij Pong Retro of Comic). **Retro is standaard** in alle spellen; de keuze wordt per spel onthouden (`look-<spel>` in localStorage). Knop `Start ▶` (functie `choices()`).
+- **Vaste knoppenbalk onderaan:** `1 player/2 players`, `Easy/Normal/Hard` (verborgen bij 2 spelers), `Sound/Mute`, `Pause/Resume`. Alles op één regel, ook op een scherm van 360px breed.
+- **Mini-controller** (Viper Clash ◀ ▶, Shadow Maze en Star Sentry joystick, functie `joystick()`): vast net onder het speelveld. Shadow Maze 2 spelers: joystick van speler 2 boven het veld. Star Sentry 2 spelers: twee schepen tegelijk, joystick links (Green) en rechts (Pink).
+- **Scores:** elk afgelopen spel wordt bewaard met datum en tijd via `saveScore()` (localStorage `arcade-scores`); overzicht in het menu onder 🏆 Scores.
+- **Compact:** knoppen en extra's buiten het speelveld zo klein mogelijk, zodat het speelveld groot blijft.
 - **Spelverloop:** tik om te starten, eerst tot N punten of rondes wint, tik voor een revanche. Pauzeert automatisch als de app naar de achtergrond gaat.
-- Linkje `‹ Menu` linksboven terug naar `index.html`.
+- Exit-icoon (deur met pijl) linksboven terug naar `index.html`.
 - Geluid via WebAudio (korte piepjes), pas na de eerste tik.
 - Respecteer `prefers-reduced-motion`.
 - Alleen Google Fonts als externe bron; geen libraries.
@@ -36,9 +40,9 @@ Twee vingers tegelijk (2 spelers) moet op een echte telefoon worden getest.
 
 ## Ideeën voor volgende spellen
 
-Breakout, Vier op een rij, Tanks (doolhof met kaatsende kogels), Reactiespel, een ruimteshooter die vooruit scrollt (Sterrenwacht is een vaste shooter).
+Breakout, Vier op een rij, Tanks (doolhof met kaatsende kogels), Reactiespel, een ruimteshooter die vooruit scrollt (Star Sentry is een vaste shooter).
 
-Sterrenwacht speel je met 2 spelers om de beurt (één schip past niet op twee helften).
+Star Sentry speel je met 2 spelers tegelijk: twee schepen onderaan.
 
 ## Open punten
 
