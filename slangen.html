@@ -275,9 +275,9 @@ function setLook(v){
   retro=v==='retro';document.body.classList.toggle('retro',retro);
   COL=retro?['#9cff3a','#ff4fd8']:['#3df5a7','#ff5c8a'];
   document.querySelector('meta[name=theme-color]').content=retro?'#0a1a10':'#0b1020';
-  try{localStorage.setItem('slangen-look',v)}catch(e){}
+  try{localStorage.setItem('look-slangen',v)}catch(e){}
 }
-setLook(localStorage.getItem('slangen-look')||'modern');
+setLook(localStorage.getItem('look-slangen')||'retro');
 function intro(){
   const how=two?'Each player steers with their own ◀ ▶ (turn left / right).':'Steer with ◀ ▶ (turn left / right) or swipe.';
   if(solo)show('New game',how,'Eat orbs and grow · record '+best);

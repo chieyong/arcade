@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0b2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#0b1a33;--ink:#fff;--red:#e63946;--blue:#1d6fe0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -38,9 +38,15 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .opts em{font:600 12px system-ui,sans-serif;font-style:normal;opacity:.7;width:44px;text-align:left;flex:none}
 .opts .row button{flex:1;min-height:36px;font-size:13px;padding:0 1px}
 .opts .go{min-height:46px;font-size:17px;margin-top:2px}
-.opts .row button{background:rgba(255,255,255,.15);color:#fff}
+.opts .row button{background:rgba(255,255,255,.15);color:#fff;font-size:12px!important}
 .opts [aria-pressed=true]{background:#fff!important;color:var(--bg)!important}
 .opts .go{background:var(--red);color:#fff}
+/* retro look */
+body.retro{background:#000}
+.retro h1{font:400 clamp(18px,5.5vw,28px)/1.2 "Press Start 2P",monospace;font-style:normal;margin:10px 0 12px;color:#ffd23f;text-shadow:3px 3px 0 var(--red)}
+.retro button{border:2px solid #fff;background:#000;color:#fff;border-radius:8px}
+.retro #msg div{background:rgba(0,0,0,.92);border:2px solid rgba(255,255,255,.5);border-radius:10px}
+.retro #msg b{font:400 clamp(14px,4.4vw,20px)/1.4 "Press Start 2P",monospace;font-style:normal;color:#ffd23f}
 </style>
 <h1>Air Hockey</h1>
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
@@ -51,7 +57,7 @@ const W=460,H=800,PR=20,MR=34,GW=170,WIN=7,MAXV=26,SUB=4;
 const COL=['#e63946','#1d6fe0'];
 const LV=[['Easy',4.5],['Normal',7.5],['Hard',11]];
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
-let two=false,lv=1,sound=true,state='ready',paused=false,scale=1,ox=0,oy=0,dpr=1;
+let retro=false,two=false,lv=1,sound=true,state='ready',paused=false,scale=1,ox=0,oy=0,dpr=1;
 let M,pk,score=[0,0],wait=0,flash=0,flashWho=0,tg=[null,null],ptr={},keys={},ac=null,lastHit=0;
 function place(){M=[{x:W/2,y:H-110,vx:0,vy:0},{x:W/2,y:110,vx:0,vy:0}];tg=[null,null]}
 place();pk={x:W/2,y:H/2,vx:0,vy:0};
@@ -135,10 +141,26 @@ function mallet(m,c){
   circle(m.x,m.y,15,c);
   circle(m.x-4,m.y-5,5,'rgba(255,255,255,.45)');
 }
+// retro: dark table, blocks and a pixel font
+function drawRetro(){
+  const fl=flash>0&&(flash>>2)%2;
+  ctx.fillStyle=fl?COL[flashWho]:'#fff';ctx.fillRect(-12,-12,W+24,H+24);
+  ctx.fillStyle='#050510';ctx.fillRect(0,0,W,H);ctx.fillRect(W/2-GW/2,-12,GW,12);ctx.fillRect(W/2-GW/2,H,GW,12);
+  ctx.fillStyle='rgba(255,255,255,.35)';for(let x=6;x<W;x+=28)ctx.fillRect(x,H/2-3,14,6);
+  ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=4;ctx.strokeRect(W/2-60,H/2-60,120,120);
+  ctx.strokeStyle=COL[1];ctx.strokeRect(W/2-GW/2-10,0,GW+20,90);ctx.strokeStyle=COL[0];ctx.strokeRect(W/2-GW/2-10,H-90,GW+20,90);
+  ctx.font='44px "Press Start 2P",monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle=COL[0];ctx.fillText(score[0],W-62,H/2+60);
+  ctx.save();ctx.translate(W-62,H/2-60);if(two)ctx.rotate(Math.PI);ctx.fillStyle=COL[1];ctx.fillText(score[1],0,0);ctx.restore();
+  for(const i of[1,0]){const m=M[i];ctx.fillStyle=COL[i];ctx.fillRect(m.x-MR,m.y-MR,MR*2,MR*2);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(m.x-MR+10,m.y-MR+10,MR*2-20,MR*2-20);ctx.fillStyle=COL[i];ctx.fillRect(m.x-10,m.y-10,20,20)}
+  if(!(wait>0&&(wait>>3)%2&&state==='play')){ctx.fillStyle='#ffd23f';ctx.fillRect(pk.x-PR,pk.y-PR,PR*2,PR*2)}
+  if(flash>0&&!paused)flash--;
+}
 function draw(){
   const r=wrap.getBoundingClientRect();
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);
   ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
+  if(retro)return drawRetro();
   // rim and table
   ctx.beginPath();ctx.roundRect(-16,-16,W+32,H+32,38);ctx.fillStyle=flash>0&&(flash>>2)%2?COL[flashWho]:'#16335f';ctx.fill();
   ctx.fillStyle='#050d1c';ctx.fillRect(W/2-GW/2,-16,GW,17);ctx.fillRect(W/2-GW/2,H-1,GW,17);
@@ -167,7 +189,8 @@ function draw(){
 function loop(){if(state==='play'&&!paused)step();draw();requestAnimationFrame(loop)}
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
-function intro(){show('New game',two?'Each player moves their mallet on their own half':'Drag your red mallet around your own half','First to 7 wins');choices(stdRows(),()=>{if(state!=='play')start()})}
+function intro(){show('New game',two?'Each player moves their mallet on their own half':'Drag your red mallet around your own half','First to 7 wins');const rows=stdRows();rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);choices(rows,()=>{if(state!=='play')start()})}
+function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);try{localStorage.setItem('look-airhockey',v)}catch(e){}}
 // start card: pick the options before each game
 function choices(rows,go){
   const card=msg.querySelector('div')||msg,box=document.createElement('div');box.className='opts';
@@ -215,6 +238,7 @@ sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
 mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';lb.style.display=two?'none':'';state='ready';paused=false;pb.textContent='Pause';score=[0,0];place();pk={x:W/2,y:H/2,vx:0,vy:0};intro()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+setLook(localStorage.getItem('look-airhockey')||'retro');
 resize();intro();loop();
 }
 </script>

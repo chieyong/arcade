@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Shadow Maze</title>
-<meta name="claude:search" content="Shadow Maze: a neon maze game for the phone. You are Spark, a ball of light racing through a glowing maze eating all the lights while spiky Shades chase you. Side tunnels take you to the other side. A sun star scares the Shades so you can catch them. Solo with record and faster levels, or two players at once in one maze: most points wins. Swipe to steer.">
+<meta name="claude:search" content="Shadow Maze: a neon maze game for the phone. You are Spark, a ball of light racing through a glowing maze eating all the lights while spiky Shades chase you. Side tunnels take you to the other side. A sun star scares the Shades so you can catch them. Solo with record and faster levels, or two players at once in one maze: most points wins. Steer with a mini-controller below the maze or by swiping. Modern neon or retro pixel look.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--ink:#e8ecff;--p1:#3df5a7;--p2:#ff5c8a}
 *{box-sizing:border-box;min-width:0}
@@ -34,12 +34,32 @@ button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
 .opts .go{min-height:46px;font-size:17px;margin-top:2px}
 .opts [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .opts .go{background:#ffc94a;color:var(--bg)}
+.pad{position:relative;flex:none;display:flex;gap:6px;width:262px;height:62px;padding:5px;margin:8px auto 0;border-radius:31px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);touch-action:none}
+.pad[data-p="1"]{margin:0 auto 8px;transform:rotate(180deg)}
+.pad[hidden]{display:none}
+.pad button{flex:1;min-height:0;height:50px;padding:0;border-radius:25px;background:rgba(255,255,255,.1);color:var(--c);font-size:20px}
+.pad button:active,.pad button.hit{background:var(--c);color:var(--bg)}
+/* retro look */
+body.retro{background:#000;font-family:system-ui,sans-serif}
+.retro h1{font:400 clamp(16px,5vw,26px)/1.2 "Press Start 2P",monospace;margin:14px 0 12px;-webkit-background-clip:border-box;background-clip:border-box;background:none;color:var(--rc,#ffd23f);text-shadow:3px 3px 0 #333}
+.retro button{font-family:system-ui,sans-serif;border:2px solid rgba(255,255,255,.45);border-radius:8px;background:#000;color:#fff}
+.retro button:active{background:#222}
+.retro #msg div{background:rgba(0,0,0,.9);border:2px solid rgba(255,255,255,.4);border-radius:10px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.retro #msg b{font:400 clamp(14px,4.2vw,20px)/1.4 "Press Start 2P",monospace;color:var(--rc,#ffd23f)}
+.retro #msg span,.retro #msg small{font-family:system-ui,sans-serif}
+.retro .opts [aria-pressed=true]{background:#fff;color:#000}
+.retro .opts .go{background:var(--rc,#ffd23f);color:#000;border-color:var(--rc,#ffd23f)}
+.retro .pad,.retro #joy{border-radius:10px;background:#000;border:2px solid rgba(255,255,255,.35)}
+.retro .pad button{border-radius:6px;border:0;background:#1c1c1c}
+:root{--rc:#ffc94a}
 </style>
 </head>
 <body>
 <a class="back" href="./" style="position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;z-index:5;min-height:44px;display:flex;align-items:center;padding:0 6px;color:inherit;font:600 15px system-ui,sans-serif;text-decoration:none;opacity:.8">‹ Menu</a>
 <h1>Shadow Maze</h1>
+<div class="pad" data-p="1" style="--c:var(--p2)" hidden aria-label="Controls player 2"><button data-d="l" aria-label="Left">◀</button><button data-d="u" aria-label="Up">▲</button><button data-d="d" aria-label="Down">▼</button><button data-d="r" aria-label="Right">▶</button></div>
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
+<div class="pad" data-p="0" style="--c:var(--p1)" aria-label="Controls player 1"><button data-d="l" aria-label="Left">◀</button><button data-d="u" aria-label="Up">▲</button><button data-d="d" aria-label="Down">▼</button><button data-d="r" aria-label="Right">▶</button></div>
 <div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
 <script>
 {
@@ -55,11 +75,16 @@ const LV=[['Easy',4.2,.35,8],['Normal',5.2,.15,6],['Hard',6.1,.04,4.5]];
 const PSPEED=6.4;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
-let two=false,lv=1,sound=true,state='ready',paused=false,cs=20,ox=0,oy=0,dpr=1;
+let retro=false,HF='Outfit,system-ui,sans-serif',two=false,lv=1,sound=true,state='ready',paused=false,cs=20,ox=0,oy=0,dpr=1;
 let P=[],E=[],dots=null,left=0,level=1,scared=0,chain=0,last=0,clock=0,pops=[],ac=null,wait=0;
 let best=+(localStorage.getItem('doolhof-best')||0);
 // a row open at the edge is a tunnel to the other side
 const wrapX=x=>(x+W)%W;
+// draw a pixel sprite (rows of '#') centred on x,y
+function spr(rows,x,y,px,c){ctx.fillStyle=c;const h=rows.length,w=rows[0].length;for(let r=0;r<h;r++)for(let k=0;k<w;k++)if(rows[r][k]==='#')ctx.fillRect(x+(k-w/2)*px,y+(r-h/2)*px,px+.5,px+.5)}
+const HERO=[" ##### ","#######","#######","#######","#######","#######"," ##### "];
+const SH1=["#   #   #"," # ### # ","  #####  ","#########"," ####### ","#########","  #####  "," # ### # ","#   #   #"],SH2=["    #    ","  #####  "," ####### ","#########","#########","#########"," ####### ","  #####  ","    #    "];
+const STAR=["   #   ","  ###  ","#######"," ##### ","  ###  "," ## ## ","#     #"];
 const wall=(x,y)=>y<0||y>=H||MAP[y][wrapX(x)]==='#';
 // distance to the chasers' home, to send caught chasers back
 const homeDist=(()=>{const d=new Map(),k=(x,y)=>y*W+x,q=[HOME];d.set(k(...HOME),0);while(q.length){const[x,y]=q.shift();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=wrapX(x+a),Y=y+b;if(!wall(X,Y)&&!d.has(k(X,Y))){d.set(k(X,Y),d.get(k(x,y))+1);q.push([X,Y])}}}return(x,y)=>d.get(k(x,y))??99})();
@@ -200,6 +225,7 @@ function wallPath(){
 }
 function drawPlayer(p){
   const[x,y]=pos(p),cx=(x+.5)*cs,cy=(y+.5)*cs,c=COL[p.i],r=cs*.47;
+  if(retro){if(p.safe>0&&!reduce&&Math.floor(clock*8)%2)return;spr(HERO,cx,cy,cs/8,c);ctx.fillStyle='#000';ctx.fillRect(cx+p.dx*cs*.12-cs*.06+(p.dy?cs*.18:0),cy+p.dy*cs*.12-cs*.06+(p.dx?-cs*.18:0),cs*.13,cs*.13);ctx.fillRect(cx+p.dx*cs*.12-cs*.06-(p.dy?cs*.18:0),cy+p.dy*cs*.12-cs*.06+(p.dx?cs*.18:0),cs*.13,cs*.13);return}
   if(p.safe>0)ctx.globalAlpha=reduce?.55:.45+.4*Math.abs(Math.sin(clock*10));
   const g=ctx.createRadialGradient(cx,cy,0,cx,cy,cs*1.5);g.addColorStop(0,c+'88');g.addColorStop(1,c+'00');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,cs*1.5,0,7);ctx.fill();
@@ -219,6 +245,7 @@ function drawChaser(e){
   const[x,y]=pos(e),cx=(x+.5)*cs,cy=(y+.5)*cs,r=cs*.42;
   const flash=e.mode==='scared'&&scared<1.6&&!reduce&&Math.floor(clock*5)%2;
   const c=e.mode==='scared'?(flash?'#e8ecff':'#4656b8'):SHADE[e.i];
+  if(retro){if(e.delay>0)ctx.globalAlpha=.4;if(e.mode!=='eyes')spr(Math.floor(clock*4)%2?SH1:SH2,cx,cy,cs/9.5,c);ctx.fillStyle=e.mode==='scared'?'#0b1020':'#fff';ctx.fillRect(cx-cs*.17,cy-cs*.17,cs*.34,cs*.34);if(e.mode!=='scared'){ctx.fillStyle='#000';ctx.fillRect(cx-cs*.07+e.dx*cs*.08,cy-cs*.07+e.dy*cs*.08,cs*.14,cs*.14)}ctx.globalAlpha=1;return}
   if(e.mode!=='eyes'){
     if(e.delay>0)ctx.globalAlpha=.4;
     ctx.save();ctx.shadowColor=c;ctx.shadowBlur=cs*.6;ctx.fillStyle=c;ctx.beginPath();
@@ -247,15 +274,19 @@ function draw(){
   ctx.translate(ox,oy);
   const w=W*cs,h=H*cs;
   // walls
+  if(retro){for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(MAP[y][x]==='#'){ctx.fillStyle='#5a2bd6';ctx.fillRect(x*cs,y*cs,cs+.5,cs+.5);ctx.fillStyle='#8f6bff';ctx.fillRect(x*cs,y*cs,cs+.5,cs*.18)}}
+  else{
   ctx.lineCap='round';ctx.lineJoin='round';
   wallPath();ctx.save();ctx.shadowColor='#5b6cff';ctx.shadowBlur=cs*.7;ctx.strokeStyle='#3b48b8';ctx.lineWidth=cs*.5;ctx.stroke();ctx.restore();
   wallPath();ctx.strokeStyle='#8f9bff';ctx.lineWidth=cs*.12;ctx.stroke();
+  }
   // dots
   if(dots){
     const pulse=reduce?1:1+.15*Math.sin(clock*6);
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
       const d=dots[y][x];if(!d)continue;const cx=(x+.5)*cs,cy=(y+.5)*cs;
-      if(d===1){ctx.fillStyle='#ffd98a';ctx.beginPath();ctx.arc(cx,cy,cs*.09,0,7);ctx.fill()}
+      if(d===1){ctx.fillStyle='#ffd98a';if(retro)ctx.fillRect(cx-cs*.1,cy-cs*.1,cs*.2,cs*.2);else{ctx.beginPath();ctx.arc(cx,cy,cs*.09,0,7);ctx.fill()}}
+      else if(retro){if(reduce||Math.floor(clock*4)%2)spr(STAR,cx,cy,cs/9,'#ffc94a')}
       else{
         const g=ctx.createRadialGradient(cx,cy,0,cx,cy,cs*.8);g.addColorStop(0,'rgba(255,201,74,.55)');g.addColorStop(1,'rgba(255,201,74,0)');
         ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,cs*.8,0,7);ctx.fill();
@@ -270,12 +301,12 @@ function draw(){
   for(const q of pops){
     const cx=(q.x+.5)*cs,cy=(q.y+.5)*cs;ctx.globalAlpha=Math.max(0,q.t);
     if(q.ring){ctx.strokeStyle=q.c;ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,cs*(.5+(1-q.t)*3),0,7);ctx.stroke()}
-    else{ctx.fillStyle=q.c;ctx.font='800 '+Math.round(cs*.7)+'px Outfit,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(q.s,cx,cy-(1-q.t)*cs)}
+    else{ctx.fillStyle=q.c;ctx.font='800 '+Math.round(cs*(retro?.5:.7))+'px '+HF;ctx.textAlign='center';ctx.fillText(q.s,cx,cy-(1-q.t)*cs)}
     if(!paused)q.t-=reduce?1:.02;
   }
   ctx.globalAlpha=1;pops=pops.filter(q=>q.t>0);
   // hud above and below the maze
-  ctx.font='800 '+Math.round(cs*.72)+'px Outfit,system-ui,sans-serif';ctx.textBaseline='middle';
+  ctx.font='800 '+Math.round(cs*(retro?.5:.72))+'px '+HF;ctx.textBaseline='middle';
   const by=h+HUD*cs*.55,ty=-HUD*cs*.55;
   if(P[0]){hudText(P[0].score,cs*.3,by,'left',COL[0]);hearts(P[0].lives,w-cs*.5,by,COL[0],-1)}
   if(two&&P[1]){hudText(P[1].score,w-cs*.3,ty,'left',COL[1],1);hearts(P[1].lives,cs*.5,ty,COL[1],1)}
@@ -289,10 +320,12 @@ function loop(t){
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
 function intro(){
-  if(two)show('New game','Swipe on your own half to steer. Green plays at the bottom, Pink at the top.','Eat the lights · sun star = catch the Shades · most points wins');
-  else show('New game','Swipe to steer. Arrow keys work too. The side exits take you to the other side.','Eat all the lights and dodge the Shades. A sun star scares them · record '+best);
-  choices(stdRows(),()=>{if(state==='ready')start()});
+  if(two)show('New game','Use your own controller or swipe on your half. Green plays at the bottom, Pink at the top.','Eat the lights · sun star = catch the Shades · most points wins');
+  else show('New game','Steer with the controller, swipe or arrow keys. The side exits take you to the other side.','Eat all the lights and dodge the Shades. A sun star scares them · record '+best);
+  const rows=stdRows();rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);
+  choices(rows,()=>{if(state==='ready')start()});
 }
+function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);HF=retro?'"Press Start 2P",monospace':'Outfit,system-ui,sans-serif';try{localStorage.setItem('look-doolhof',v)}catch(e){}}
 // start card: pick the options before each game
 function choices(rows,go){
   const card=msg.querySelector('div')||msg,box=document.createElement('div');box.className='opts';
@@ -312,6 +345,16 @@ function stdRows(){
   return r;
 }
 function steer(i,dx,dy){const p=P[i];if(p)p.want=[dx,dy]}
+const pads=[...document.querySelectorAll('.pad')],DIRS={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+pads.forEach(pad=>{const i=+pad.dataset.p;pad.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{
+  e.preventDefault();e.stopPropagation();
+  if(ac&&ac.state==='suspended')ac.resume();
+  if(state==='ready'||state==='over'){start();return}
+  if(state==='level'){nextLevel();return}
+  if(paused){togglePause();return}
+  let[dx,dy]=DIRS[b.dataset.d];if(i){dx=-dx;dy=-dy}
+  steer(i,dx,dy);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),120);if(navigator.vibrate)navigator.vibrate(8);
+}))});
 const touches=new Map();
 wrap.addEventListener('pointerdown',e=>{
   if(ac&&ac.state==='suspended')ac.resume();
@@ -342,8 +385,9 @@ function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=pa
 pb.onclick=togglePause;
 sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
-mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';reset()};
+mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';document.querySelector('.pad[data-p="1"]').hidden=!two;reset()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+setLook(localStorage.getItem('look-doolhof')||'retro');
 resize();reset();requestAnimationFrame(loop);
 }
 </script>

@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--ink:#e8ecff;--p1:#3df5a7;--p2:#ff5c8a}
 *{box-sizing:border-box;min-width:0}
@@ -35,8 +35,23 @@ button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
 .opts [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .opts .go{background:#39d0ff;color:var(--bg)}
 #joy{position:relative;flex:none;width:240px;height:64px;margin:10px auto 0;border-radius:32px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);touch-action:none}
-#joy::before{content:"◀            ▶";position:absolute;inset:0;display:grid;place-items:center;font-size:14px;opacity:.35;white-space:pre}
-#joy .knob{position:absolute;left:94px;top:6px;width:52px;height:52px;border-radius:50%;background:var(--joy,#3df5a7);box-shadow:0 0 18px var(--joy,#3df5a7);pointer-events:none;opacity:.9}
+#joy::before{content:"◀              ▶";position:absolute;inset:0;display:grid;place-items:center;font-size:14px;opacity:.35;white-space:pre}
+#joy .knob{position:absolute;left:94px;top:6px;transition:none;width:52px;height:52px;border-radius:50%;background:var(--joy,#3df5a7);box-shadow:0 0 18px var(--joy,#3df5a7);pointer-events:none;opacity:.9}
+/* retro look */
+body.retro{background:#000;font-family:system-ui,sans-serif}
+.retro h1{font:400 clamp(16px,5vw,26px)/1.2 "Press Start 2P",monospace;margin:14px 0 12px;-webkit-background-clip:border-box;background-clip:border-box;background:none;color:var(--rc,#ffd23f);text-shadow:3px 3px 0 #333}
+.retro button{font-family:system-ui,sans-serif;border:2px solid rgba(255,255,255,.45);border-radius:8px;background:#000;color:#fff}
+.retro button:active{background:#222}
+.retro #msg div{background:rgba(0,0,0,.9);border:2px solid rgba(255,255,255,.4);border-radius:10px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.retro #msg b{font:400 clamp(14px,4.2vw,20px)/1.4 "Press Start 2P",monospace;color:var(--rc,#ffd23f)}
+.retro #msg span,.retro #msg small{font-family:system-ui,sans-serif}
+.retro .opts [aria-pressed=true]{background:#fff;color:#000}
+.retro .opts .go{background:var(--rc,#ffd23f);color:#000;border-color:var(--rc,#ffd23f)}
+.retro .pad,.retro #joy{border-radius:10px;background:#000;border:2px solid rgba(255,255,255,.35)}
+.retro .pad button{border-radius:6px;border:0;background:#1c1c1c}
+:root{--rc:#39d0ff}
+.retro #wrap{background:#000;border:2px solid rgba(255,255,255,.35);border-radius:6px}
+.retro #joy .knob{border-radius:8px;box-shadow:none}
 </style>
 </head>
 <body>
@@ -58,7 +73,7 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getE
 let two=false,lv=1,sound=true,state='ready',paused=false,u=3.6,H=160,dpr=1,last=0,clock=0,ac=null;
 let ship=null,shots=[],bombs=[],foes=[],parts=[],drops=[],wave=1,score=0,lives=3,cur=0,scores=[0,0],form={t:0,y:10},fireT=0,banner=0,keyDir=0;
 let best=+(localStorage.getItem('sterren-best')||0);
-let joyX=0;
+let joyT=null,retro=false,HF='Outfit,system-ui,sans-serif';
 const stars=Array.from({length:70},()=>({x:Math.random()*100,y:Math.random(),z:.3+Math.random()*.7}));
 function resize(){
   const r=wrap.getBoundingClientRect();dpr=devicePixelRatio||1;
@@ -99,7 +114,8 @@ function update(dt){
   else{
     ship.safe=Math.max(0,ship.safe-dt);ship.double=Math.max(0,ship.double-dt);
     const max=95*dt;
-    ship.x+=(joyX||keyDir)*max;
+    // the controller sets the ship position directly: no delay
+    if(keyDir)ship.x+=keyDir*max;else if(joyT!=null)ship.x=joyT;
     ship.x=Math.max(5,Math.min(95,ship.x));
     if((fireT-=dt)<=0&&banner<1.2){
       fireT=.3;
@@ -171,8 +187,15 @@ function gameOver(){
   },1000);
 }
 // drawing
-function glow(c,b){ctx.shadowColor=c;ctx.shadowBlur=b*u}
+function glow(c,b){if(retro)return;ctx.shadowColor=c;ctx.shadowBlur=b*u}
+// draw a pixel sprite (rows of '#') centred on x,y
+function spr(rows,x,y,px,c){ctx.fillStyle=c;const h=rows.length,w=rows[0].length;for(let r=0;r<h;r++)for(let k=0;k<w;k++)if(rows[r][k]==='#')ctx.fillRect(x+(k-w/2)*px,y+(r-h/2)*px,px+.5,px+.5)}
+const SHIP=["    #    ","   ###   ","   ###   "," ####### ","#########","#########","##  #  ##"];
+const FOE=[["    ###    ","  #######  ","###########","# # ### # #","  #######  ","    ###    "],
+ ["  #####  "," ####### ","## ### ##","#########","# # # # #","#  # #  #"],
+ ["   #   ","  ###  "," ## ## ","##   ##"," ## ## ","  ###  ","   #   "]];
 function drawShip(x,y,c){
+  if(retro){spr(SHIP,x*u,y*u,u*1.05,c);return}
   ctx.save();ctx.translate(x*u,y*u);
   if(!reduce){const fl=1+.25*Math.sin(clock*30);ctx.fillStyle='rgba(255,201,74,.8)';ctx.beginPath();ctx.moveTo(-1.6*u,3*u);ctx.lineTo(0,(3+3*fl)*u);ctx.lineTo(1.6*u,3*u);ctx.fill()}
   else{ctx.fillStyle='rgba(255,201,74,.8)';ctx.beginPath();ctx.moveTo(-1.6*u,3*u);ctx.lineTo(0,6*u);ctx.lineTo(1.6*u,3*u);ctx.fill()}
@@ -184,6 +207,7 @@ function drawShip(x,y,c){
 }
 function drawFoe(f){
   const x=f.x*u,y=f.y*u,c=f.hit>0?'#fff':KIND[f.k].c,s=u*3.6,wob=reduce?0:Math.sin(clock*4+f.c+f.r);
+  if(retro){spr(FOE[f.k],x,y,u*.75,c);return}
   ctx.save();ctx.translate(x,y);glow(c,1.6);ctx.fillStyle=c;ctx.strokeStyle=c;
   if(f.k===2){ // crystal
     ctx.rotate(wob*.15);ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*.8,0);ctx.lineTo(0,s);ctx.lineTo(-s*.8,0);ctx.closePath();ctx.fill();
@@ -207,7 +231,7 @@ function draw(){
   // stars drift down
   for(const s of stars){
     if(state==='play'&&!paused&&!reduce)s.y=(s.y+s.z*.0006)%1;
-    ctx.fillStyle='rgba(232,236,255,'+(s.z*.5)+')';ctx.beginPath();ctx.arc(s.x*u,s.y*H*u,s.z*u*.3,0,7);ctx.fill();
+    ctx.fillStyle='rgba(232,236,255,'+(s.z*.5)+')';if(retro)ctx.fillRect(s.x*u,s.y*H*u,u*.5,u*.5);else{ctx.beginPath();ctx.arc(s.x*u,s.y*H*u,s.z*u*.3,0,7);ctx.fill()}
   }
   // ground line
   ctx.strokeStyle='rgba(255,255,255,.08)';ctx.setLineDash([4,8]);ctx.beginPath();ctx.moveTo(0,(H-14)*u);ctx.lineTo(100*u,(H-14)*u);ctx.stroke();ctx.setLineDash([]);
@@ -226,23 +250,26 @@ function draw(){
   for(const p of parts){ctx.globalAlpha=p.t/.6;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x*u,p.y*u,u*.6,0,7);ctx.fill()}
   ctx.globalAlpha=1;
   // hud
-  ctx.font='800 '+Math.round(4.6*u)+'px Outfit,system-ui,sans-serif';ctx.textBaseline='middle';
+  ctx.font='800 '+Math.round((retro?3.4:4.6)*u)+'px '+HF;ctx.textBaseline='middle';
   ctx.textAlign='center';ctx.fillStyle=COL[cur];ctx.fillText(state==='ready'?'':score,50*u,4.2*u);
   for(let k=0;k<(state==='ready'?0:Math.max(0,lives-(ship&&ship.dead>0?0:1)));k++){ctx.save();ctx.globalAlpha=.8;ctx.translate(0,0);ctx.scale(.5,.5);drawShip((96-k*6)*2,(H-4)*2,COL[cur]);ctx.restore()}
-  ctx.font='600 '+Math.round(3.4*u)+'px Outfit,system-ui,sans-serif';ctx.fillStyle='rgba(232,236,255,.5)';ctx.textAlign='left';
+  ctx.font='600 '+Math.round((retro?2.4:3.4)*u)+'px '+HF;ctx.fillStyle='rgba(232,236,255,.5)';ctx.textAlign='left';
   ctx.fillText(two?(NAME[cur]+' playing'):'record '+best,3*u,4*u);ctx.textAlign='right';ctx.fillText('wave '+wave,97*u,4*u);
-  if(banner>0&&state==='play'){ctx.globalAlpha=Math.min(1,banner);ctx.textAlign='center';ctx.fillStyle='#e8ecff';ctx.font='800 '+Math.round(8*u)+'px Outfit,system-ui,sans-serif';ctx.fillText('Wave '+wave,50*u,H*.45*u);ctx.globalAlpha=1}
+  if(banner>0&&state==='play'){ctx.globalAlpha=Math.min(1,banner);ctx.textAlign='center';ctx.fillStyle='#e8ecff';ctx.font='800 '+Math.round((retro?5.5:8)*u)+'px '+HF;ctx.fillText('Wave '+wave,50*u,H*.45*u);ctx.globalAlpha=1}
 }
 function loop(t){
   const dt=Math.min(.05,(t-(last||t))/1000);last=t;
   if(state==='play'&&!paused)update(dt);else if(!paused)clock+=dt;
-  draw();requestAnimationFrame(loop);
+  draw();syncKnob();requestAnimationFrame(loop);
 }
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
 function intro(){
   show('New game',two?'Take turns: first Green, then Pink. Most points wins.':'Slide the controller below the field, you fire automatically. Arrow keys work too.','Stop the waves before they reach the ground · blue orb = double shot · record '+best);
-  choices(stdRows(),()=>{if(state==='ready'){cur=0;scores=[0,0];start()}});
+  const rows=stdRows();rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);
+  choices(rows,()=>{if(state==='ready'){cur=0;scores=[0,0];start()}});
+}
+function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);HF=retro?'"Press Start 2P",monospace':'Outfit,system-ui,sans-serif';try{localStorage.setItem('look-sterren',v)}catch(e){}
 }
 // start card: pick the options before each game
 function choices(rows,go){
@@ -268,14 +295,11 @@ wrap.addEventListener('pointerdown',e=>{
   if(state==='turn'){cur=1;start();return}
   if(paused){togglePause();return}
 });
-// mini controller below the field: slide the knob left or right
+// mini controller below the field: the knob position is the ship position
 const joy=document.getElementById('joy'),knob=joy.querySelector('.knob');
 let joyId=null;
-function setKnob(dx){knob.style.transform='translateX('+dx+'px)'}
-function moveKnob(e){
-  const r=joy.getBoundingClientRect(),m=r.width/2-32;let dx=e.clientX-r.left-r.width/2;
-  dx=Math.max(-m,Math.min(m,dx));setKnob(dx);joyX=Math.abs(dx)<4?0:dx/m;
-}
+function moveKnob(e){const r=joy.getBoundingClientRect();joyT=5+90*Math.max(0,Math.min(1,(e.clientX-r.left-32)/(r.width-64)))}
+function syncKnob(){const w=joy.clientWidth,x=ship?(ship.x-5)/90:.5;knob.style.transform='translateX('+((x-.5)*(w-64))+'px)'}
 joy.addEventListener('pointerdown',e=>{
   if(ac&&ac.state==='suspended')ac.resume();
   if(state==='ready'||state==='over'){cur=0;scores=[0,0];start();return}
@@ -285,7 +309,7 @@ joy.addEventListener('pointerdown',e=>{
   joyId=e.pointerId;joy.setPointerCapture(e.pointerId);moveKnob(e);
 });
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveKnob(e)});
-const joyUp=e=>{if(e.pointerId!==joyId)return;joyId=null;joyX=0;setKnob(0)};
+const joyUp=e=>{if(e.pointerId!==joyId)return;joyId=null;joyT=null};
 joy.addEventListener('pointerup',joyUp);joy.addEventListener('pointercancel',joyUp);
 const keys=new Set();
 const kd=()=>{keyDir=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0)};
@@ -302,6 +326,7 @@ sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
 mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';reset()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+setLook(localStorage.getItem('look-sterren')||'retro');
 resize();reset();requestAnimationFrame(loop);
 }
 </script>

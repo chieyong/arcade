@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Pong</title>
-<meta name="claude:search" content="Pong in comic style: two original heroes, Bolt and Magma, play each other or the computer. Optional effects: bonuses like a bigger paddle or a shield and hindrances like a shrink ray, ice and a moving force field wall. Also a retro look in black and white blocks. Choose players, level, effects and look before each game. Control with finger, mouse or keys.">
+<meta name="claude:search" content="Pong in comic style: two original heroes, Bolt and Magma, play each other or the computer. Optional effects: bonuses like a bigger paddle or a shield and hindrances like a shrink ray, ice and a moving force field wall. Also a colourful retro look with blocks and a pixel font (the default). Choose players, level, effects and look before each game. Control with finger, mouse or keys.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0b2a">
@@ -49,16 +49,16 @@ button:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
 #msg .opts [aria-pressed=true]{background:#ffcf1f}
 #msg .opts .go{background:#7dff6a}
 /* retro look */
-body.retro{background:#000;color:#fff;font-family:system-ui,sans-serif;letter-spacing:0}
-.retro h1{font:400 clamp(18px,5.5vw,30px)/1.2 "Press Start 2P",monospace;transform:none;margin:10px 0 12px}
-.retro #box{border:4px solid #fff;box-shadow:none;transform:none;background:#000}
+body.retro{background:#0d0b26;color:#fff;font-family:system-ui,sans-serif;letter-spacing:0}
+.retro h1{font:400 clamp(18px,5.5vw,30px)/1.2 "Press Start 2P",monospace;transform:none;margin:10px 0 14px;color:#ffcf1f;text-shadow:3px 3px 0 #ff6a2b}
+.retro #box{border:4px solid #35d0ff;box-shadow:0 0 0 4px #ff6a2b;transform:none;background:#06051a}
 .retro #wrap{background:none}
-.retro button{font:700 clamp(12px,3.6vw,15px) system-ui,sans-serif;border:2px solid #fff;background:#000;color:#fff;box-shadow:none}
+.retro button{font:700 clamp(12px,3.6vw,15px) system-ui,sans-serif;border:2px solid #35d0ff;background:#06051a;color:#fff;box-shadow:none}
 .retro button:active{transform:none;background:#333}
-.retro #msg b{font:400 clamp(14px,4.4vw,22px)/1.4 "Press Start 2P",monospace;color:#fff;-webkit-text-stroke:0;text-shadow:none}
+.retro #msg b{font:400 clamp(14px,4.4vw,22px)/1.4 "Press Start 2P",monospace;color:#ffcf1f;-webkit-text-stroke:0;text-shadow:none}
 .retro #msg span,.retro #msg small,.retro #msg ul{font-family:system-ui,sans-serif}
-.retro #msg .opts [aria-pressed=true]{background:#fff;color:#000}
-.retro #msg .opts .go{background:#fff;color:#000}
+.retro #msg .opts [aria-pressed=true]{background:#35d0ff;color:#000}
+.retro #msg .opts .go{background:#ffcf1f;color:#000;border-color:#ffcf1f}
 </style>
 <h1>Pong</h1>
 <div id="box"><div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div></div>
@@ -190,13 +190,13 @@ function paddle(i){
 function sq(x,y,w,h,col){const[a,c]=T(x,y),[e,f]=T(x+w,y+h);ctx.fillStyle=col;ctx.fillRect(Math.min(a,e),Math.min(c,f),Math.abs(e-a),Math.abs(f-c))}
 // retro: black and white blocks, like an old TV game
 function drawRetro(){
-  for(let y=6;y<H;y+=28)sq(W/2-3,y,6,14,'#fff');
-  text(W*.38,H/2,score[0],56,'rgba(255,255,255,.55)');text(W*.62,H/2,score[1],56,'rgba(255,255,255,.55)');
-  if(obs)sq(obs.x,obs.y,obs.w,obs.h,'#888');
+  for(let y=6;y<H;y+=28)sq(W/2-3,y,6,14,'rgba(255,255,255,.35)');
+  text(W*.38,H/2,score[0],56,'rgba(53,208,255,.7)');text(W*.62,H/2,score[1],56,'rgba(255,106,43,.7)');
+  if(obs)sq(obs.x,obs.y,obs.w,obs.h,'#d66bff');
   items.forEach(icon);
-  for(const i of[0,1]){const m=P[i],h=ph(m),x=i?W-30-PW:30;sq(x,m.y-h/2,PW,h,m.freeze>0?'#9be7ff':'#fff');if(m.shield)sq(i?W-6:2,6,4,H-12,'#fff')}
-  if(state!=='ready'&&b.x!=null&&!(b.wait>0&&(b.wait>>3)%2))sq(b.x-BR,b.y-BR,BR*2,BR*2,'#fff');
-  for(const p of pops){text(p.x,p.y-(1-p.t/45)*20,p.txt,14,'#fff');if(!paused)p.t--}
+  for(const i of[0,1]){const m=P[i],h=ph(m),x=i?W-30-PW:30;sq(x,m.y-h/2,PW,h,m.freeze>0?'#bdf3ff':HERO[i].c);if(m.shield)sq(i?W-6:2,6,4,H-12,'#ffcf1f')}
+  if(state!=='ready'&&b.x!=null&&!(b.wait>0&&(b.wait>>3)%2)){b.trail.forEach((p,k)=>{if(k%2)sq(p[0]-BR*.5,p[1]-BR*.5,BR,BR,'rgba(255,207,31,'+(k/20)+')')});sq(b.x-BR,b.y-BR,BR*2,BR*2,'#ffcf1f')}
+  for(const p of pops){text(p.x,p.y-(1-p.t/45)*20,p.txt,14,p.c);if(!paused)p.t--}
   pops=pops.filter(p=>p.t>0);
 }
 function draw(){
@@ -296,8 +296,8 @@ mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';lb.style.disp
 // effects and look are chosen on the start card (remembered)
 function setFx(c){fx=c;try{localStorage.setItem('pongFx',c?'1':'')}catch(e){}reset()}
 try{if(localStorage.getItem('pongFx'))fx=true}catch(e){}
-function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);FONT=retro?'"Press Start 2P",monospace':'Bangers,Impact,sans-serif';try{localStorage.setItem('pong-look',v)}catch(e){}}
-setLook(localStorage.getItem('pong-look')||'comic');
+function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);FONT=retro?'"Press Start 2P",monospace':'Bangers,Impact,sans-serif';try{localStorage.setItem('look-pong',v)}catch(e){}}
+setLook(localStorage.getItem('look-pong')||'retro');
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 resize();intro();loop();
 }
