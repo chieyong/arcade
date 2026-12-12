@@ -1,6 +1,6 @@
 // Offline cache: network first, fall back to cache.
 // Bump CACHE when you want to force a clean cache.
-const CACHE = 'arcadekast-v14';
+const CACHE = 'arcadekast-v15';
 const FILES = ['./', 'index.html', 'pong.html', 'airhockey.html', 'slangen.html', 'doolhof.html', 'sterren.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

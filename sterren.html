@@ -124,8 +124,8 @@ function update(dt){
     if(sh.out)continue;
     if(sh.dead>0){sh.dead-=dt;if(sh.dead<=0){if(sh.lives<=0)sh.out=true;else{sh.x=two?(sh.i?70:30):50;sh.safe=2}}continue}
     sh.safe=Math.max(0,sh.safe-dt);sh.double=Math.max(0,sh.double-dt);
-    // digital like an arcade stick: a push past the tipping point (40% of the way) is full speed at once
-    const j=keyDir[sh.i]||joyX[sh.i],v=Math.abs(j)>.4?Math.sign(j):0;
+    // analog: speed follows how far the stick is pushed (curve, full speed near the edge), read fresh every frame
+    const j=keyDir[sh.i]||joyX[sh.i],a=Math.abs(j),v=a<.04?0:Math.sign(j)*Math.min(1,a/.95)**1.5;
     sh.x=Math.max(5,Math.min(95,sh.x+v*65*dt));
     if((sh.fireT-=dt)<=0&&banner<1.2){
       sh.fireT=.3;
@@ -318,10 +318,13 @@ const joys=[...document.querySelectorAll('.joy')];
 joys.forEach(el=>{const i=+el.dataset.p;joystick(el,x=>{joyX[i]=x},tapAction)});
 
 // joystick: drag the knob, onMove gets x and y from -1 to 1 (0,0 when released)
+// joystick, the usual mobile way: the spot where your thumb lands is the centre,
+// so you start at 0% and every move away from it counts, in both directions
 function joystick(el,onMove,onTap){
-  const knob=el.querySelector('.knob');let id=null;
-  const set=e=>{const r=el.getBoundingClientRect(),m=r.width/2-knob.offsetWidth/2;let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy);if(d>m){dx*=m/d;dy*=m/d}knob.style.transform='translate('+dx+'px,'+dy+'px)';onMove(dx/m,dy/m)};
-  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(onTap())return;id=e.pointerId;el.setPointerCapture(id);set(e)});
+  const knob=el.querySelector('.knob'),T=40;let id=null,cx=0,cy=0;
+  const set=e=>{let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>T){dx*=T/d;dy*=T/d}
+    const m=el.clientWidth/2-knob.offsetWidth/2;knob.style.transform='translate('+dx*m/T+'px,'+dy*m/T+'px)';onMove(dx/T,dy/T)};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(onTap())return;id=e.pointerId;el.setPointerCapture(id);cx=e.clientX;cy=e.clientY;set(e)});
   el.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
   const up=e=>{if(e.pointerId!==id)return;id=null;knob.style.transform='';onMove(0,0)};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
