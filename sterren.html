@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Star Sentry</title>
-<meta name="claude:search" content="Star Sentry: a neon space shooter for the phone. You fly a glass spaceship at the bottom and defend the station against waves of Crystals, Jellies and Ringers that sink down and sometimes dive. The ship fires automatically; you steer with a joystick below the field. Catch a blue orb for a double shot. Solo with record, or two players at once with two ships and two joysticks: most points wins.">
+<meta name="claude:search" content="Star Sentry: a neon space shooter for the phone. You fly a glass spaceship at the bottom and defend the station against waves of Crystals, Jellies and Ringers that sink down and sometimes dive. The ship fires automatically; you steer with a slider below the field (wide, or small on the left or right). Catch a blue orb for a double shot. Solo with record, or two players at once with two ships and two sliders: most points wins.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b1020">
@@ -52,11 +52,14 @@ body.retro{background:#000;font-family:system-ui,sans-serif}
 .ctl.top{margin:0 0 6px}
 .ctl[hidden]{display:none}
 .ctl.duo{justify-content:space-between;padding:0 6px}
-.joy{position:relative;flex:none;width:88px;height:88px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);touch-action:none}
-.joy .knob{position:absolute;left:21px;top:21px;width:44px;height:44px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c);pointer-events:none;opacity:.9}
-.joy[hidden]{display:none}
-.retro .joy{border-radius:14px;background:#000;border:2px solid rgba(255,255,255,.35)}
-.retro .joy .knob{border-radius:8px;box-shadow:none}
+.sl{position:relative;flex:none;width:46%;height:56px;border-radius:28px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);touch-action:none}
+.sl::before{content:"";position:absolute;left:24px;right:24px;top:27px;height:2px;background:rgba(255,255,255,.15)}
+.sl.wide{width:100%}
+.sl[hidden]{display:none}
+.sl .knob{position:absolute;left:5px;top:5px;width:44px;height:44px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c);pointer-events:none}
+.retro .sl{border-radius:10px;background:#000;border:2px solid rgba(255,255,255,.35)}
+.retro .sl .knob{border-radius:8px;box-shadow:none}
+.ctl.left{justify-content:flex-start;padding:0 6px}.ctl.right{justify-content:flex-end;padding:0 6px}
 /* compact chrome so the field gets the room */
 h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw,30px)!important}
 .retro h1{font-size:clamp(14px,4.4vw,20px)!important;margin-top:8px!important;margin-bottom:8px!important}
@@ -68,7 +71,7 @@ h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw
 <a class="back" href="./" aria-label="Exit" title="Exit" style="position:absolute;top:max(6px,env(safe-area-inset-top));left:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg></a>
 <h1>Star Sentry</h1>
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
-<div class="ctl" id="ctl"><div class="joy" data-p="0" style="--c:var(--p1)" aria-label="Joystick Green"><div class="knob"></div></div><div class="joy" data-p="1" style="--c:var(--p2)" aria-label="Joystick Pink" hidden><div class="knob"></div></div></div>
+<div class="ctl" id="ctl"><div class="sl" data-p="0" style="--c:var(--p1)" aria-label="Slider Green"><div class="knob"></div></div><div class="sl" data-p="1" style="--c:var(--p2)" aria-label="Slider Pink" hidden><div class="knob"></div></div></div>
 <div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
 <script>
 {
@@ -81,7 +84,7 @@ const LV=[['Easy',.55,.7,38,.4],['Normal',1,1,50,1],['Hard',1.5,1.3,64,1.6]];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
 let two=false,lv=1,sound=true,state='ready',paused=false,u=3.6,H=160,dpr=1,last=0,clock=0,ac=null;
-let ships=[],shots=[],bombs=[],foes=[],parts=[],drops=[],wave=1,form={t:0,y:10},banner=0,keyDir=[0,0],joyX=[0,0];
+let ships=[],shots=[],bombs=[],foes=[],parts=[],drops=[],wave=1,form={t:0,y:10},banner=0,keyDir=[0,0],slT=[null,null],ctlMode=localStorage.getItem('sterren-ctl')||'wide';
 let best=+(localStorage.getItem('sterren-best')||0);
 let retro=false,HF='Outfit,system-ui,sans-serif';
 const stars=Array.from({length:70},()=>({x:Math.random()*100,y:Math.random(),z:.3+Math.random()*.7}));
@@ -119,14 +122,14 @@ function update(dt){
   clock+=dt;
   if(banner>0)banner-=dt;
   const L=LV[lv],speed=1+(wave-1)*.1;
-  // ships: the joystick sets the speed straight away
+  // ships
   for(const sh of ships){
     if(sh.out)continue;
     if(sh.dead>0){sh.dead-=dt;if(sh.dead<=0){if(sh.lives<=0)sh.out=true;else{sh.x=two?(sh.i?70:30):50;sh.safe=2}}continue}
     sh.safe=Math.max(0,sh.safe-dt);sh.double=Math.max(0,sh.double-dt);
-    // arcade stick, two fixed speeds and no ramp: any push = normal speed at once, pushed to the edge = fast
-    const j=keyDir[sh.i]||joyX[sh.i],a=Math.abs(j),v=a<.05?0:Math.sign(j)*(a>=.85?80:55);
-    sh.x=Math.max(5,Math.min(95,sh.x+v*dt));
+    // keys move at a steady speed; the slider puts the ship where your finger is (like Pong)
+    if(keyDir[sh.i])sh.x+=keyDir[sh.i]*60*dt;else if(slT[sh.i]!=null)sh.x+=(slT[sh.i]-sh.x)*Math.min(1,dt*30);
+    sh.x=Math.max(5,Math.min(95,sh.x));
     if((sh.fireT-=dt)<=0&&banner<1.2){
       sh.fireT=.3;
       if(sh.double>0)shots.push({x:sh.x-2.5,y:sh.y-4,o:sh.i},{x:sh.x+2.5,y:sh.y-4,o:sh.i});else shots.push({x:sh.x,y:sh.y-5,o:sh.i});
@@ -277,15 +280,16 @@ function draw(){
 function loop(t){
   const dt=Math.min(.05,(t-(last||t))/1000);last=t;
   if(state==='play'&&!paused)update(dt);else if(!paused)clock+=dt;
-  draw();requestAnimationFrame(loop);
+  draw();syncSliders();requestAnimationFrame(loop);
 }
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
 function intro(){
-  show('New game',two?'Both ships at once: Green uses the left joystick, Pink the right one. Most points wins.':'Steer with the joystick, you fire automatically. Arrow keys work too.','Stop the waves before they reach the ground · blue orb = double shot · record '+best);
-  const rows=stdRows();rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);
+  show('New game',two?'Both ships at once: Green uses the left slider, Pink the right one. Most points wins.':'Slide your finger along the bar, the ship follows. You fire automatically.','Stop the waves before they reach the ground · blue orb = double shot · record '+best);
+  const rows=stdRows();if(!two)rows.push(['Control',[['Wide',ctlMode==='wide',()=>setCtl('wide')],['Left',ctlMode==='left',()=>setCtl('left')],['Right',ctlMode==='right',()=>setCtl('right')]]]);rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);
   choices(rows,()=>{if(state==='ready')start()});
 }
+function setCtl(v){ctlMode=v;try{localStorage.setItem('sterren-ctl',v)}catch(e){}layoutCtl()}
 function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);HF=retro?'"Press Start 2P",monospace':'Outfit,system-ui,sans-serif';try{localStorage.setItem('look-sterren',v)}catch(e){}
 }
 // start card: pick the options before each game
@@ -314,21 +318,20 @@ function tapAction(){
   return state!=='play';
 }
 wrap.addEventListener('pointerdown',()=>tapAction());
-const joys=[...document.querySelectorAll('.joy')];
-joys.forEach(el=>{const i=+el.dataset.p;joystick(el,x=>{joyX[i]=x},tapAction)});
-
-// joystick: drag the knob, onMove gets x and y from -1 to 1 (0,0 when released)
-// joystick, the usual mobile way: the spot where your thumb lands is the centre,
-// so you start at 0% and every move away from it counts, in both directions
-function joystick(el,onMove,onTap){
-  const knob=el.querySelector('.knob'),T=40;let id=null,cx=0,cy=0;
-  const set=e=>{let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>T){dx*=T/d;dy*=T/d}
-    const m=el.clientWidth/2-knob.offsetWidth/2;knob.style.transform='translate('+dx*m/T+'px,'+dy*m/T+'px)';onMove(dx/T,dy/T)};
-  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(onTap())return;id=e.pointerId;el.setPointerCapture(id);cx=e.clientX;cy=e.clientY;set(e)});
+// sliders below the field: finger position = ship position, like the paddle in Pong
+const sls=[...document.querySelectorAll('.sl')];
+sls.forEach(el=>{
+  const i=+el.dataset.p;let id=null;
+  const set=e=>{const r=el.getBoundingClientRect();slT[i]=5+90*Math.max(0,Math.min(1,(e.clientX-r.left-27)/(r.width-54)))};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(tapAction())return;id=e.pointerId;el.setPointerCapture(id);set(e)});
   el.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
-  const up=e=>{if(e.pointerId!==id)return;id=null;knob.style.transform='';onMove(0,0)};
+  const up=e=>{if(e.pointerId!==id)return;id=null;slT[i]=null};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-}
+});
+// knobs show where the ships are
+function syncSliders(){sls.forEach((el,i)=>{const sh=ships[i],f=sh?(sh.x-5)/90:.5;el.firstChild.style.transform='translateX('+f*(el.clientWidth-56)+'px)'})}
+function layoutCtl(){const c=document.getElementById('ctl');sls[1].hidden=!two;c.className='ctl'+(two?' duo':ctlMode==='wide'?'':' '+ctlMode);sls[0].classList.toggle('wide',!two&&ctlMode==='wide')}
+
 const keys=new Set(),has=(...c)=>c.some(k=>keys.has(k))?1:0;
 // one player: arrows or A/D; two players: Green arrows, Pink A/D
 const kd=()=>{keyDir=two?[has('ArrowRight')-has('ArrowLeft'),has('KeyD')-has('KeyA')]:[has('ArrowRight','KeyD')-has('ArrowLeft','KeyA'),0]};
@@ -338,7 +341,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys.delete(e.code);kd()});
 const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
-function reset(){state='ready';paused=false;pb.textContent='Pause';ships=[];foes=[];shots=[];bombs=[];drops=[];wave=1;newWave();form.y=form.enter;banner=0;joys[1].hidden=!two;document.getElementById('ctl').classList.toggle('duo',two);intro()}
+function reset(){state='ready';paused=false;pb.textContent='Pause';ships=[];foes=[];shots=[];bombs=[];drops=[];wave=1;newWave();form.y=form.enter;banner=0;layoutCtl();intro()}
 function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
 pb.onclick=togglePause;
 sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
