@@ -17,9 +17,16 @@ html,body{height:100%}
 body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#1a2246 0%,var(--bg) 60%);color:var(--ink);font:16px/1.3 Outfit,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:max(8px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>html.light{filter:invert(1) hue-rotate(180deg)}</style>
+<script>
+// light/dark theme, shared by all games and the menu (localStorage arcade-theme); light = the page turned to light colours
+function arcadeTheme(t){try{if(t)localStorage.setItem('arcade-theme',t);t=localStorage.getItem('arcade-theme')}catch(e){}document.documentElement.classList.toggle('light',t==='light')}
+arcadeTheme();
+</script>
 </head>
 <body>
 <a class="back" href="./" aria-label="Exit" title="Exit" style="position:absolute;top:max(6px,env(safe-area-inset-top));left:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg></a>
+<a class="themeBtn" href="#" role="button" aria-label="Light or dark" title="Light / dark" onclick="event.preventDefault();event.stopPropagation();arcadeTheme(localStorage.getItem('arcade-theme')==='light'?'dark':'light')" style="position:absolute;top:max(6px,env(safe-area-inset-top));right:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></a>
 <style>
 h1{font:800 clamp(26px,7.5vw,38px)/1.1 Outfit,system-ui,sans-serif;margin:8px 0 10px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--p1),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .seg{display:flex;width:270px;margin:0 0 12px;padding:4px;gap:4px;background:rgba(255,255,255,.06);border-radius:999px}
@@ -288,9 +295,9 @@ function setLook(v){
   retro=v==='retro';document.body.classList.toggle('retro',retro);
   COL=retro?['#9cff3a','#ff4fd8']:['#3df5a7','#ff5c8a'];
   document.querySelector('meta[name=theme-color]').content=retro?'#0a1a10':'#0b1020';
-  try{localStorage.setItem('look-slangen',v)}catch(e){}
+  try{localStorage.setItem('look-slangen',v);localStorage.setItem('arcade-look',v==='comic'?'modern':v)}catch(e){}
 }
-setLook(localStorage.getItem('look-slangen')||'retro');
+setLook(localStorage.getItem('arcade-look')||localStorage.getItem('look-slangen')||'retro');
 // score history, shown in the menu under Scores: game, text, value to rank by, date and time
 function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
 function pickMode(v){document.querySelector('#style [data-s="'+v+'"]').click()}
@@ -372,12 +379,14 @@ function layout(){document.querySelector('.pad[data-p="1"]').hidden=!(two&&!solo
 pb.onclick=togglePause;
 sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0];};
-mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';layout();reset()};
+mb.onclick=()=>{two=!two;try{localStorage.setItem('arcade-two',two?'1':'')}catch(e){}mb.textContent=two?'2 players':'1 player';layout();reset()};
 document.querySelectorAll('#style button').forEach(b=>b.onclick=()=>{
   solo=b.dataset.s==='1';trail=b.dataset.s==='2';document.querySelectorAll('#style button').forEach(x=>x.setAttribute('aria-pressed',x===b));layout();reset();
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 resize();intro();requestAnimationFrame(loop);
+// number of players is shared by all games (localStorage arcade-two)
+try{if(localStorage.getItem('arcade-two')&&!two)mb.click()}catch(e){}
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>

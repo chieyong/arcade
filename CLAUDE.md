@@ -49,5 +49,6 @@ Star Sentry speel je met 2 spelers tegelijk: twee schepen onderaan.
 
 - Besturing met twee vingers tegelijk is nog niet op een echte telefoon getest.
 - Pong: balk over de hele breedte onder het veld (2 spelers: ook boven), vinger = batje; in liggend scherm verborgen.
+- Gedeelde instellingen voor alle spellen (localStorage): `arcade-two` (aantal spelers), `arcade-look` (retro/modern; Pong modern = comic), `arcade-theme` (light/dark, knop ◐ rechtsboven, `arcadeTheme()`). Light = pagina omgekeerd met `filter:invert(1) hue-rotate(180deg)`; Pong comic gebruikt zijn eigen lichte kleuren.
 - Pong en Air Hockey: tot 5 punten; beide hebben een optie Effects (standaard uit). Viper Clash: keuze Speed (Slow standaard).
 - Pong: knoppen passen met Bangers op één regel (gecontroleerd op 360px).

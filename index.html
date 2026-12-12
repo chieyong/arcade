@@ -51,8 +51,15 @@ p.sub .pill{margin-top:-12px}
 @keyframes drop{from{opacity:0;transform:translateY(-40px) scale(1.4)}to{opacity:1;transform:none}}
 @keyframes blink{0%{opacity:1}50%{opacity:0}}
 </style>
+<style>html.light{filter:invert(1) hue-rotate(180deg)}html.light a.card svg{filter:invert(1) hue-rotate(180deg)}</style>
+<script>
+// light/dark theme, shared by all games and the menu (localStorage arcade-theme); light = the page turned to light colours
+function arcadeTheme(t){try{if(t)localStorage.setItem('arcade-theme',t);t=localStorage.getItem('arcade-theme')}catch(e){}document.documentElement.classList.toggle('light',t==='light')}
+arcadeTheme();
+</script>
 </head>
 <body>
+<a class="themeBtn" href="#" role="button" aria-label="Light or dark" title="Light / dark" onclick="event.preventDefault();event.stopPropagation();arcadeTheme(localStorage.getItem('arcade-theme')==='light'?'dark':'light')" style="position:absolute;top:max(6px,env(safe-area-inset-top));right:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></a>
 <div id="intro" role="button" aria-label="Skip intro" hidden><div class="sun"></div><div class="grid"></div><div class="t"><b>ARCADE<br>CABINET</b><i>PRESS START</i></div></div>
 <h1>Arcade Cabinet</h1>
 <p class="sub">Classics for 1 or 2 players on one screen</p>
