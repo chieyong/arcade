@@ -71,7 +71,7 @@ h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw
 <div id="bar"><button id="mode">1 player</button><button id="pause">Pause</button><button id="snd">Sound</button><button id="lvl">Normal</button></div>
 <script>
 {
-const W=800,H=500,PW=16,PH=90,BR=10,IR=20,WIN=7;
+const W=800,H=500,PW=16,PH=90,BR=10,IR=20,WIN=5;
 let FONT='Bangers,Impact,sans-serif',retro=false;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
 const HERO=[{n:'BOLT',c:'#35d0ff'},{n:'MAGMA',c:'#ff6a2b'}];
@@ -105,12 +105,12 @@ function beep(f,t=.06,type='square'){
 function pop(x,y,txt,c){if(fx)pops.push({x,y,txt,c,t:45})}
 function serve(){
   const a=Math.random()*.6-.3;
-  b={x:W/2,y:H/2,vx:5*serveDir*Math.cos(a),vy:5*Math.sin(a),sp:5,wait:45,last:serveDir>0?0:1,trail:[]};
+  b={x:W/2,y:H/2,vx:7.5*serveDir*Math.cos(a),vy:7.5*Math.sin(a),sp:7.5,wait:35,last:serveDir>0?0:1,trail:[]};
 }
 function start(){fresh();score=[0,0];items=[];pops=[];obs=null;tick=0;serveDir=Math.random()<.5?1:-1;serve();state='play';paused=false;msg.style.display='none';beep(520,.15)}
 function hit(i,py){
   const rel=(b.y-py)/(ph(P[i])/2),ang=Math.max(-1,Math.min(1,rel))*1.05,dir=i?-1:1;
-  b.sp=Math.min(b.sp+.45,16);b.vx=dir*b.sp*Math.cos(ang);b.vy=b.sp*Math.sin(ang);b.last=i;
+  b.sp=Math.min(b.sp+.4,17);b.vx=dir*b.sp*Math.cos(ang);b.vy=b.sp*Math.sin(ang);b.last=i;
   beep(i?520:440);
 }
 function take(it){
@@ -240,7 +240,7 @@ function intro(){
   const wl=el('li'),wd=el('i');wd.style.background='#d66bff';wd.style.borderRadius='3px';wl.append(wd,'Force field wall');ul.append(wl);
   msg.append(el('b','New game'),el('span',two?'Each player drags on their own half':'Drag with your finger or use ↑ ↓'));
   if(fx)msg.append(ul);
-  msg.append(el('small',(fx?'Hit a bonus with the ball · ':'')+'first to 7 wins'));
+  msg.append(el('small',(fx?'Hit a bonus with the ball · ':'')+'first to 5 wins'));
   const rows=stdRows();
   rows.push(['Effects',[['Off',!fx,()=>setFx(false)],['On',fx,()=>setFx(true)]]]);
   rows.push(['Look',[['Comic',!retro,()=>setLook('comic')],['Retro',retro,()=>setLook('retro')]]]);

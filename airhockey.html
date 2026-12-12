@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Air Hockey</title>
-<meta name="claude:search" content="A playable air hockey game for the phone. Slide a red mallet over your half of a white air hockey table and knock the puck into the opponent goal, against the computer or with two players on one screen. First to 7 wins.">
+<meta name="claude:search" content="A playable air hockey game for the phone. Slide a red mallet over your half of a white air hockey table and knock the puck into the opponent goal, against the computer or with two players on one screen. First to 5 wins. Optional effects: bonuses like a bigger mallet or a shield, and hindrances like shrinking or freezing the opponent.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0b2a">
@@ -29,6 +29,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #msg div{background:rgba(11,26,51,.92);border-radius:16px;padding:20px 26px;display:grid;gap:8px;max-width:320px}
 #msg b{font-size:clamp(26px,6vw,34px);font-weight:800;font-style:italic}
 #msg span{font-size:16px}#msg small{font-size:14px;opacity:.75}
+#msg ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,auto);gap:4px 14px;font-size:14px;text-align:start;justify-content:center}
+#msg li i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #fff;margin-inline-end:6px;vertical-align:-1px}
 #bar{display:flex;gap:8px;margin-top:10px;width:100%;max-width:480px}
 button{flex:1 1 0;font:600 clamp(14px,3.8vw,16px) "Exo 2",system-ui,sans-serif;min-height:44px;padding:0 4px;border:0;border-radius:10px;background:#fff;color:var(--bg);cursor:pointer;white-space:nowrap}
 button:active{transform:translateY(2px)}
@@ -58,11 +60,24 @@ h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw
 <div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
 <script>
 {
-const W=460,H=800,PR=20,MR=34,GW=170,WIN=7,MAXV=26,SUB=4;
+const W=460,H=800,PR=20,MR=34,IR=22,GW=170,WIN=5,MAXV=26,SUB=4;
 const COL=['#e63946','#1d6fe0'];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LV=[['Easy',4.5],['Normal',7.5],['Hard',11]];
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
 let retro=false,two=false,lv=1,sound=true,state='ready',paused=false,scale=1,ox=0,oy=0,dpr=1;
+// effects (optional, off by default): bonuses help whoever touched the puck last, hindrances hit the opponent
+const ITEMS={
+  grow:{n:'GIANT!',c:'#2fd36b',d:'Big mallet',s:'+'},
+  shield:{n:'SHIELD!',c:'#ffb703',d:'Goal shield',s:'■'},
+  shrink:{n:'SHRINK!',c:'#b04fe8',d:'Shrink rival',s:'−'},
+  freeze:{n:'FROZEN!',c:'#5ad1ff',d:'Freeze rival',s:'*'}
+};
+let fx=false,E,items=[],pops=[],tick=0,shake=0;
+function freshE(){E=[0,1].map(()=>({grow:0,shrink:0,freeze:0,shield:false}))}
+freshE();
+const mr=i=>MR*(E[i].grow>0?1.45:1)*(E[i].shrink>0?.6:1);
+function pop(x,y,txt,c){if(fx)pops.push({x,y,txt,c,t:50})}
 let M,pk,score=[0,0],wait=0,flash=0,flashWho=0,tg=[null,null],ptr={},keys={},ac=null,lastHit=0;
 function place(){M=[{x:W/2,y:H-110,vx:0,vy:0},{x:W/2,y:110,vx:0,vy:0}];tg=[null,null]}
 place();pk={x:W/2,y:H/2,vx:0,vy:0};
@@ -77,10 +92,10 @@ function beep(f,t=.05,type='triangle',v=.08){
   if(!sound)return;
   try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}
 }
-function start(){score=[0,0];place();pk={x:W/2,y:H/2,vx:0,vy:0};wait=30;state='play';paused=false;msg.innerHTML='';beep(520,.15)}
+function start(){score=[0,0];place();freshE();items=[];pops=[];tick=0;shake=0;pk={x:W/2,y:H/2,vx:0,vy:0,last:0};wait=30;state='play';paused=false;msg.innerHTML='';beep(520,.15)}
 function lim(i,p){
-  p.x=Math.max(MR,Math.min(W-MR,p.x));
-  p.y=i?Math.max(MR,Math.min(H/2-MR,p.y)):Math.max(H/2+MR,Math.min(H-MR,p.y));
+  const R=mr(i);p.x=Math.max(R,Math.min(W-R,p.x));
+  p.y=i?Math.max(R,Math.min(H/2-R,p.y)):Math.max(H/2+R,Math.min(H-R,p.y));
   return p;
 }
 function cpuTarget(){
@@ -92,11 +107,25 @@ function cpuTarget(){
   return{x:W/2+(pk.x-W/2)*.45,y:105};                               // defend in front of the goal
 }
 function goal(who){
-  score[who]++;flash=40;flashWho=who;beep(who?220:880,.4,'square',.06);
+  score[who]++;flash=40;flashWho=who;beep(who?220:880,.4,'square',.06);if(fx){shake=12;pop(W/2,who?H*.25:H*.75,'GOAL!',COL[who])}
   if(score[who]>=WIN){state='over';endMsg(who);return}
-  place();pk={x:W/2,y:who?H*.68:H*.32,vx:0,vy:0};wait=45;
+  place();pk={x:W/2,y:who?H*.68:H*.32,vx:0,vy:0,last:who?0:1};wait=45;
+}
+function take(it){
+  const me=pk.last,them=1-me,f=ITEMS[it.k];
+  if(it.k==='grow'){E[me].grow=480;E[me].shrink=0}
+  if(it.k==='shield')E[me].shield=true;
+  if(it.k==='shrink'){E[them].shrink=480;E[them].grow=0}
+  if(it.k==='freeze')E[them].freeze=90;
+  pop(it.x,it.y,f.n,f.c);beep(it.k==='grow'||it.k==='shield'?880:200,.25,it.k==='grow'||it.k==='shield'?'triangle':'sawtooth');
 }
 function step(){
+  tick++;
+  if(fx){
+    for(const e of E){if(e.grow>0)e.grow--;if(e.shrink>0)e.shrink--;if(e.freeze>0)e.freeze--}
+    if(tick%300===0&&items.length<2&&wait===0){const ks=Object.keys(ITEMS);items.push({k:ks[Math.random()*ks.length|0],x:70+Math.random()*(W-140),y:H*(.28+Math.random()*.44),t:600})}
+    for(const it of items)it.t--;
+  }
   // targets per mallet
   const nt=[0,1].map(i=>{
     const m=M[i];
@@ -109,6 +138,7 @@ function step(){
   });
   const from=M.map(m=>({x:m.x,y:m.y}));
   const to=M.map((m,i)=>{
+    if(E[i].freeze>0)return from[i];
     const t=lim(i,nt[i]),dx=t.x-m.x,dy=t.y-m.y,d=Math.hypot(dx,dy),mx=(i===1&&!two)?LV[lv][1]:60,s=d>mx?mx/d:1;
     return lim(i,{x:m.x+dx*s,y:m.y+dy*s});
   });
@@ -117,34 +147,64 @@ function step(){
     M.forEach((m,i)=>{m.x=from[i].x+m.vx*s/SUB;m.y=from[i].y+m.vy*s/SUB});
     if(wait>0)continue;
     pk.x+=pk.vx/SUB;pk.y+=pk.vy/SUB;
-    for(const m of M){
-      const dx=pk.x-m.x,dy=pk.y-m.y,d=Math.hypot(dx,dy),mn=PR+MR;
+    for(const[i,m]of M.entries()){
+      const dx=pk.x-m.x,dy=pk.y-m.y,d=Math.hypot(dx,dy),mn=PR+mr(i);
       if(d<mn&&d>0){
         const nx=dx/d,ny=dy/d;pk.x=m.x+nx*mn;pk.y=m.y+ny*mn;
-        const dot=(pk.vx-m.vx)*nx+(pk.vy-m.vy)*ny;
+        const dot=(pk.vx-m.vx)*nx+(pk.vy-m.vy)*ny;pk.last=i;
         if(dot<0){pk.vx-=1.85*dot*nx;pk.vy-=1.85*dot*ny;const sp=Math.hypot(pk.vx,pk.vy);if(Date.now()-lastHit>60){beep(300+sp*18,.05);lastHit=Date.now()}}
       }
     }
-    if(M.every(m=>Math.hypot(pk.x-m.x,pk.y-m.y)<PR+MR+1)){pk.vx+=pk.x<W/2?-3:3}
+    if(M.every((m,i)=>Math.hypot(pk.x-m.x,pk.y-m.y)<PR+mr(i)+1)){pk.vx+=pk.x<W/2?-3:3}
     const inMouth=Math.abs(pk.x-W/2)<GW/2-PR*.4;
     if(pk.x<PR){pk.x=PR;pk.vx=Math.abs(pk.vx)*.9;beep(180,.03)}
     if(pk.x>W-PR){pk.x=W-PR;pk.vx=-Math.abs(pk.vx)*.9;beep(180,.03)}
     if(!inMouth&&pk.y<PR){pk.y=PR;pk.vy=Math.abs(pk.vy)*.9;beep(180,.03)}
     if(!inMouth&&pk.y>H-PR){pk.y=H-PR;pk.vy=-Math.abs(pk.vy)*.9;beep(180,.03)}
+    for(const it of items)if(it.t>0&&Math.hypot(pk.x-it.x,pk.y-it.y)<PR+IR){take(it);it.t=0}
+    if(inMouth&&pk.y<PR&&pk.vy<0&&E[1].shield){E[1].shield=false;pk.y=PR;pk.vy=Math.abs(pk.vy);pop(W/2,60,'SAVED!',ITEMS.shield.c);beep(700,.2)}
+    if(inMouth&&pk.y>H-PR&&pk.vy>0&&E[0].shield){E[0].shield=false;pk.y=H-PR;pk.vy=-Math.abs(pk.vy);pop(W/2,H-60,'SAVED!',ITEMS.shield.c);beep(700,.2)}
     if(pk.y<-PR){goal(0);return}
     if(pk.y>H+PR){goal(1);return}
   }
   if(wait>0)wait--;
   const sp=Math.hypot(pk.vx,pk.vy);if(sp>MAXV){pk.vx*=MAXV/sp;pk.vy*=MAXV/sp}
   pk.vx*=.993;pk.vy*=.993;
+  items=items.filter(it=>it.t>0);
 }
 function circle(x,y,r,f){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=f;ctx.fill()}
-function mallet(m,c){
-  circle(m.x+3,m.y+5,MR,'rgba(0,0,0,.18)');
-  circle(m.x,m.y,MR,c);
-  circle(m.x,m.y,MR-7,'rgba(255,255,255,.22)');
-  circle(m.x,m.y,15,c);
-  circle(m.x-4,m.y-5,5,'rgba(255,255,255,.45)');
+function mallet(m,c,R){
+  const k=R/MR;
+  circle(m.x+3,m.y+5,R,'rgba(0,0,0,.18)');
+  circle(m.x,m.y,R,c);
+  circle(m.x,m.y,R-7*k,'rgba(255,255,255,.22)');
+  circle(m.x,m.y,15*k,c);
+  circle(m.x-4*k,m.y-5*k,5*k,'rgba(255,255,255,.45)');
+}
+// effects layer: items and shields under the mallets, frost and pop-up texts on top
+function drawItems(){
+  if(!fx)return;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const it of items){
+    if(it.t<90&&(it.t>>3)%2)continue;
+    const f=ITEMS[it.k],y=it.y+Math.sin(tick/9+it.x)*3;
+    if(retro){ctx.fillStyle=f.c;ctx.fillRect(it.x-IR,y-IR,IR*2,IR*2);ctx.fillStyle='#000';ctx.font='20px "Press Start 2P",monospace';ctx.fillText(f.s,it.x+1,y+2)}
+    else{circle(it.x,y,IR+3,'#fff');circle(it.x,y,IR,f.c);ctx.fillStyle='#fff';ctx.font='800 26px "Exo 2",sans-serif';ctx.fillText(f.s,it.x,y+1)}
+  }
+  ctx.fillStyle=ITEMS.shield.c;
+  if(E[1].shield)ctx.fillRect(W/2-GW/2,0,GW,7);
+  if(E[0].shield)ctx.fillRect(W/2-GW/2,H-7,GW,7);
+}
+function drawTop(){
+  if(!fx)return;
+  M.forEach((m,i)=>{if(E[i].freeze>0){ctx.lineWidth=5;ctx.strokeStyle='#bdf3ff';ctx.beginPath();ctx.arc(m.x,m.y,mr(i)+6,0,7);ctx.stroke()}});
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const p of pops){
+    ctx.globalAlpha=Math.min(1,p.t/20);ctx.font=retro?'22px "Press Start 2P",monospace':'800 italic 34px "Exo 2",sans-serif';
+    ctx.lineWidth=5;ctx.strokeStyle='#000';ctx.strokeText(p.txt,p.x,p.y);ctx.fillStyle=p.c;ctx.fillText(p.txt,p.x,p.y);
+    if(!paused){p.t--;p.y-=.8}
+  }
+  ctx.globalAlpha=1;pops=pops.filter(p=>p.t>0);
 }
 // retro: dark table, blocks and a pixel font
 function drawRetro(){
@@ -157,14 +217,17 @@ function drawRetro(){
   ctx.font='44px "Press Start 2P",monospace';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillStyle=COL[0];ctx.fillText(score[0],W-62,H/2+60);
   ctx.save();ctx.translate(W-62,H/2-60);if(two)ctx.rotate(Math.PI);ctx.fillStyle=COL[1];ctx.fillText(score[1],0,0);ctx.restore();
-  for(const i of[1,0]){const m=M[i];ctx.fillStyle=COL[i];ctx.fillRect(m.x-MR,m.y-MR,MR*2,MR*2);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(m.x-MR+10,m.y-MR+10,MR*2-20,MR*2-20);ctx.fillStyle=COL[i];ctx.fillRect(m.x-10,m.y-10,20,20)}
+  drawItems();
+  for(const i of[1,0]){const m=M[i],R=mr(i),q=10*R/MR;ctx.fillStyle=COL[i];ctx.fillRect(m.x-R,m.y-R,R*2,R*2);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(m.x-R+q,m.y-R+q,R*2-q*2,R*2-q*2);ctx.fillStyle=COL[i];ctx.fillRect(m.x-10,m.y-10,20,20)}
   if(!(wait>0&&(wait>>3)%2&&state==='play')){ctx.fillStyle='#ffd23f';ctx.fillRect(pk.x-PR,pk.y-PR,PR*2,PR*2)}
+  drawTop();
   if(flash>0&&!paused)flash--;
 }
 function draw(){
   const r=wrap.getBoundingClientRect();
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);
-  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
+  let sx=0,sy=0;if(shake>0&&!reduce){sx=(Math.random()-.5)*shake;sy=(Math.random()-.5)*shake}if(shake>0&&!paused)shake--;
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*(ox+sx*scale),dpr*(oy+sy*scale));
   if(retro)return drawRetro();
   // rim and table
   ctx.beginPath();ctx.roundRect(-16,-16,W+32,H+32,38);ctx.fillStyle=flash>0&&(flash>>2)%2?COL[flashWho]:'#16335f';ctx.fill();
@@ -184,11 +247,13 @@ function draw(){
   ctx.font='600 15px "Exo 2",sans-serif';ctx.fillStyle='rgba(11,26,51,.35)';ctx.textAlign='left';
   ctx.fillText(two?'PLAYER 1':'YOU',18,H/2+22);
   ctx.save();ctx.translate(18,H/2-22);if(two){ctx.rotate(Math.PI);ctx.textAlign='right'}ctx.fillText(two?'PLAYER 2':'CPU',0,0);ctx.restore();
-  mallet(M[1],COL[1]);mallet(M[0],COL[0]);
+  drawItems();
+  mallet(M[1],COL[1],mr(1));mallet(M[0],COL[0],mr(0));
   if(!(wait>0&&(wait>>3)%2&&state==='play')){
     circle(pk.x+2,pk.y+4,PR,'rgba(0,0,0,.2)');circle(pk.x,pk.y,PR,'#15171c');
     ctx.lineWidth=2;ctx.strokeStyle='#3c424d';ctx.beginPath();ctx.arc(pk.x,pk.y,PR-6,0,7);ctx.stroke();
   }
+  drawTop();
   if(flash>0&&!paused)flash--;
 }
 function loop(){if(state==='play'&&!paused)step();draw();requestAnimationFrame(loop)}
@@ -196,7 +261,12 @@ function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
 // score history, shown in the menu under Scores: game, text, value to rank by, date and time
 function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
-function intro(){show('New game',two?'Each player moves their mallet on their own half':'Drag your red mallet around your own half','First to 7 wins');const rows=stdRows();rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);choices(rows,()=>{if(state!=='play')start()})}
+function intro(){
+  show('New game',two?'Each player moves their mallet on their own half':'Drag your red mallet around your own half',(fx?'Hit a bonus with the puck · ':'')+'First to 5 wins');
+  if(fx){const ul=document.createElement('ul');for(const k in ITEMS){const li=document.createElement('li'),d=document.createElement('i');d.style.background=ITEMS[k].c;li.append(d,ITEMS[k].d);ul.append(li)}msg.querySelector('div').append(ul)}
+  const rows=stdRows();rows.push(['Effects',[['Off',!fx,()=>setFx(false)],['On',fx,()=>setFx(true)]]]);rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);choices(rows,()=>{if(state!=='play')start()})}
+function setFx(c){fx=c;try{localStorage.setItem('airFx',c?'1':'')}catch(e){}}
+try{if(localStorage.getItem('airFx'))fx=true}catch(e){}
 function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);try{localStorage.setItem('look-airhockey',v)}catch(e){}}
 // start card: pick the options before each game
 function choices(rows,go){
@@ -243,7 +313,7 @@ function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=pa
 pb.onclick=togglePause;
 sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
-mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';lb.style.display=two?'none':'';state='ready';paused=false;pb.textContent='Pause';score=[0,0];place();pk={x:W/2,y:H/2,vx:0,vy:0};intro()};
+mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';lb.style.display=two?'none':'';state='ready';paused=false;pb.textContent='Pause';score=[0,0];place();pk={x:W/2,y:H/2,vx:0,vy:0};freshE();items=[];pops=[];intro()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 setLook(localStorage.getItem('look-airhockey')||'retro');
 resize();intro();loop();

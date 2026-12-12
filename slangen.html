@@ -97,6 +97,10 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getE
 let solo=false,trail=false,two=false,lv=1,sound=true,state='ready',paused=false,cs=10,ox=0,oy=0,dpr=1;
 let S=null,food=[],score=[0,0],eaten=0,acc=0,last=0,booms=[],ac=null,step=115;
 let best=+(localStorage.getItem('slangen-best')||0);
+// snake speed (ms per step), separate from the CPU level; chosen on the start card and remembered
+const SPD=[['Slow',175],['Normal',135],['Fast',100]];
+let spd=+(localStorage.getItem('speed-slangen')||0)||0;
+const baseStep=()=>trail?Math.round(SPD[spd][1]*.75):SPD[spd][1];
 function resize(){
   const r=wrap.getBoundingClientRect();dpr=devicePixelRatio||1;
   cv.width=r.width*dpr;cv.height=r.height*dpr;
@@ -117,7 +121,7 @@ function addFood(){
   const k=freeCells[Math.random()*freeCells.length|0];food.push([k%C,k/C|0]);
 }
 function newRound(){
-  booms=[];eaten=0;step=trail?Math.round(LV[lv][1]*.75):LV[lv][1];
+  booms=[];eaten=0;step=baseStep();
   S=solo?[snake(C>>1,R-6,0,-1)]:[snake(C>>1,R-6,0,-1),snake((C>>1)-1,5,0,1)];
   food=[];for(let i=0;i<nFood();i++)addFood();
   acc=-600;state='play';paused=false;msg.innerHTML='';beep(440,.12);
@@ -161,7 +165,7 @@ function tick(){
   S.forEach((s,i)=>{
     if(dead[i]){s.alive=false;booms.push({x:s.b[0][0],y:s.b[0][1],c:COL[i],t:40});return}
     s.b.unshift(heads[i]);
-    if(eats[i]>=0){food.splice(food.indexOf(food.find(f=>f[0]===heads[i][0]&&f[1]===heads[i][1])),1);s.g+=solo?1:GROW;beep(880+i*220,.06);if(solo){eaten++;step=Math.max(55,step-2)}}
+    if(eats[i]>=0){food.splice(food.indexOf(food.find(f=>f[0]===heads[i][0]&&f[1]===heads[i][1])),1);s.g+=solo?1:GROW;beep(880+i*220,.06);if(solo){eaten++;step=Math.max(Math.round(SPD[spd][1]*.5),step-2)}}
     if(s.g>0)s.g--;else if(!trail)s.b.pop();
   });
   while(food.length<nFood()&&state==='play'&&!dead.some(Boolean))addFood();
@@ -297,6 +301,7 @@ function intro(){
   else show('New game',how,'Eat orbs to grow · whoever crashes loses · first to 5 rounds wins');
   const mode=['Mode',[['Duel',!solo&&!trail,()=>pickMode('0')],['Trail',trail,()=>pickMode('2')],['Solo',solo,()=>pickMode('1')]]];
   const rows=solo?[mode,['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]]:[mode,...stdRows()];
+  rows.push(['Speed',SPD.map(([n],k)=>[n,spd===k,()=>{spd=k;step=baseStep();try{localStorage.setItem('speed-slangen',k)}catch(e){}}])]);
   rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);
   choices(rows,()=>{if(state==='ready')start()});
 }
@@ -366,7 +371,7 @@ function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=pa
 function layout(){document.querySelector('.pad[data-p="1"]').hidden=!(two&&!solo);mb.style.display=solo?'none':'';lb.style.display=two&&!solo?'none':''}
 pb.onclick=togglePause;
 sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
-lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0];if(state!=='play')step=LV[lv][1]};
+lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0];};
 mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';layout();reset()};
 document.querySelectorAll('#style button').forEach(b=>b.onclick=()=>{
   solo=b.dataset.s==='1';trail=b.dataset.s==='2';document.querySelectorAll('#style button').forEach(x=>x.setAttribute('aria-pressed',x===b));layout();reset();
