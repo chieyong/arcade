@@ -124,9 +124,9 @@ function update(dt){
     if(sh.out)continue;
     if(sh.dead>0){sh.dead-=dt;if(sh.dead<=0){if(sh.lives<=0)sh.out=true;else{sh.x=two?(sh.i?70:30):50;sh.safe=2}}continue}
     sh.safe=Math.max(0,sh.safe-dt);sh.double=Math.max(0,sh.double-dt);
-    // analog: speed follows how far the stick is pushed (curve, full speed near the edge), read fresh every frame
-    const j=keyDir[sh.i]||joyX[sh.i],a=Math.abs(j),v=a<.04?0:Math.sign(j)*Math.min(1,a/.95)**1.5;
-    sh.x=Math.max(5,Math.min(95,sh.x+v*65*dt));
+    // arcade stick, two fixed speeds and no ramp: any push = normal speed at once, pushed to the edge = fast
+    const j=keyDir[sh.i]||joyX[sh.i],a=Math.abs(j),v=a<.05?0:Math.sign(j)*(a>=.85?80:55);
+    sh.x=Math.max(5,Math.min(95,sh.x+v*dt));
     if((sh.fireT-=dt)<=0&&banner<1.2){
       sh.fireT=.3;
       if(sh.double>0)shots.push({x:sh.x-2.5,y:sh.y-4,o:sh.i},{x:sh.x+2.5,y:sh.y-4,o:sh.i});else shots.push({x:sh.x,y:sh.y-5,o:sh.i});
