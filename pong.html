@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffcf1f,#10173a);--ink:light-dark(#111,#ffcf1f);--dot:light-dark(rgba(0,0,0,.13),rgba(255,207,31,.12));--scr:#182456;--p1:#35d0ff;--p2:#ff6a2b}
+:root{color-scheme:light dark;--bg:light-dark(#ffcf1f,#10173a);--ink:light-dark(#111,#ffcf1f);--dot:light-dark(rgba(0,0,0,.13),rgba(255,207,31,.12));--scr:light-dark(#d9ecff,#182456);--p1:#35d0ff;--p2:#ff6a2b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -73,6 +73,9 @@ h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw
 #bar{margin-top:6px!important}
 #bar button{min-height:40px}
 #box{margin-bottom:2px}
+/* comic in light mode: light field, so dark text */
+:root[data-theme=light] body:not(.retro) #msg{color:#111}
+:root[data-theme=light] body:not(.retro) #msg .opts em{color:#111}
 /* slider bars: the full width, finger position = paddle position (P1 below, P2 above the field) */
 .sl{position:relative;flex:none;width:100%;max-width:1000px;height:48px;margin:6px 0 0;border:3px solid #111;background:#fff;box-shadow:3px 3px 0 #111;touch-action:none}
 .sl.top{margin:0 0 8px}
@@ -90,7 +93,7 @@ h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw
 <div id="bar"><button id="mode">1 player</button><button id="pause">Pause</button><button id="snd">Sound</button><button id="lvl">Normal</button></div>
 <script>
 {
-const W=800,H=500,PW=16,PH=90,BR=10,IR=20,WIN=5;
+const W=800,H=500,PW=16,PH=90,BR=10,IR=20,WIN=5,WT=8; // WT = wall thickness
 let FONT='Bangers,Impact,sans-serif',retro=false;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
 const HERO=[{n:'BOLT',c:'#35d0ff'},{n:'MAGMA',c:'#ff6a2b'}];
@@ -128,7 +131,8 @@ function serve(){
 }
 function start(){fresh();score=[0,0];items=[];pops=[];obs=null;tick=0;serveDir=Math.random()<.5?1:-1;serve();state='play';paused=false;msg.style.display='none';beep(520,.15)}
 function hit(i,py){
-  const rel=(b.y-py)/(ph(P[i])/2),ang=Math.max(-1,Math.min(1,rel))*1.05,dir=i?-1:1;
+  // where the ball hits sets the angle; sliding the paddle as you hit adds angle and spin
+  const rel=(b.y-py)/(ph(P[i])/2),mv=P[i].v||0,ang=Math.max(-1.15,Math.min(1.15,Math.max(-1,Math.min(1,rel))*1.05+Math.max(-.45,Math.min(.45,mv*.035)))),dir=i?-1:1;b.spin=Math.max(-.08,Math.min(.08,mv*.01));if(Math.abs(mv)>6)beep(980,.05,'triangle');
   b.sp=Math.min(b.sp+.4,17);b.vx=dir*b.sp*Math.cos(ang);b.vy=b.sp*Math.sin(ang);b.last=i;
   beep(i?520:440);
 }
@@ -154,7 +158,7 @@ function step(){
     if(b.vx>0&&b.x>W*(1-react))goal=b.y+Math.sin(tick/18)*PH*.3*(1-react);
     P[1].y+=Math.max(-spd,Math.min(spd,goal-P[1].y));
   }
-  for(const m of P){const h=ph(m);m.y=Math.max(h/2,Math.min(H-h/2,m.y));if(m.grow>0)m.grow--;if(m.shrink>0)m.shrink--;if(m.freeze>0)m.freeze--}
+  for(const m of P){const h=ph(m);m.y=Math.max(WT+h/2,Math.min(H-WT-h/2,m.y));m.v=m.y-(m.py??m.y);m.py=m.y;if(m.grow>0)m.grow--;if(m.shrink>0)m.shrink--;if(m.freeze>0)m.freeze--}
   // bonuses appear
   if(fx&&tick%330===0&&items.length<2){const ks=Object.keys(ITEMS);items.push({k:ks[Math.random()*ks.length|0],x:W*(.3+Math.random()*.4),y:40+Math.random()*(H-80),t:600})}
   items=items.filter(it=>--it.t>0);
@@ -163,10 +167,12 @@ function step(){
   if(obs){obs.y+=obs.vy;if(obs.y<10||obs.y+obs.h>H-10)obs.vy*=-1;if(--obs.t<=0)obs=null}
   if(b.wait>0){b.wait--;return}
   const px=b.x,py=b.y;
+  // spin: the ball curves a little in the direction the paddle moved
+  if(b.spin){b.vy+=b.spin;b.spin*=.97}
   b.x+=b.vx;b.y+=b.vy;
   b.trail.push([b.x,b.y]);if(b.trail.length>8)b.trail.shift();
-  if(b.y<BR){b.y=BR;b.vy*=-1;beep(300,.03)}
-  if(b.y>H-BR){b.y=H-BR;b.vy*=-1;beep(300,.03)}
+  if(b.y<WT+BR){b.y=WT+BR;b.vy*=-1;beep(300,.03)}
+  if(b.y>H-WT-BR){b.y=H-WT-BR;b.vy*=-1;beep(300,.03)}
   if(b.vx<0&&b.x-BR<30+PW&&b.x>20&&Math.abs(b.y-P[0].y)<ph(P[0])/2+BR){b.x=30+PW+BR;hit(0,P[0].y)}
   if(b.vx>0&&b.x+BR>W-30-PW&&b.x<W-20&&Math.abs(b.y-P[1].y)<ph(P[1])/2+BR){b.x=W-30-PW-BR;hit(1,P[1].y)}
   if(obs&&b.x+BR>obs.x&&b.x-BR<obs.x+obs.w&&b.y+BR>obs.y&&b.y-BR<obs.y+obs.h){
@@ -215,6 +221,7 @@ function paddle(i){
 function sq(x,y,w,h,col){const[a,c]=T(x,y),[e,f]=T(x+w,y+h);ctx.fillStyle=col;ctx.fillRect(Math.min(a,e),Math.min(c,f),Math.abs(e-a),Math.abs(f-c))}
 // retro: black and white blocks, like an old TV game
 function drawRetro(){
+  sq(0,0,W,WT,'#fff');sq(0,H-WT,W,WT,'#fff');
   for(let y=6;y<H;y+=28)sq(W/2-3,y,6,14,'rgba(255,255,255,.35)');
   text(W*.38,H/2,score[0],56,'rgba(53,208,255,.7)');text(W*.62,H/2,score[1],56,'rgba(255,106,43,.7)');
   if(obs)sq(obs.x,obs.y,obs.w,obs.h,'#d66bff');
@@ -229,12 +236,14 @@ function draw(){
   ctx.save();ctx.clearRect(0,0,r.width,r.height);
   if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);if(!paused)shake--}
   if(retro){drawRetro();ctx.restore();return}
-  for(let y=10;y<H;y+=30)rect(W/2-2,y,4,16,'rgba(255,255,255,.16)');
+  const lt=document.documentElement.dataset.theme==='light',fg=a=>lt?'rgba(17,17,17,'+a+')':'rgba(255,255,255,'+a+')';
+  rect(0,0,W,WT,'#ffcf1f',1);rect(0,H-WT,W,WT,'#ffcf1f',1);
+  for(let y=10;y<H;y+=30)rect(W/2-2,y,4,16,fg(.2));
   {
     text(W*.3,H/2,score[0],96,'rgba(53,208,255,.22)');
     text(W*.7,H/2,score[1],96,'rgba(255,106,43,.22)');
-    text(W*.3,H/2+62,two?HERO[0].n:'YOU · '+HERO[0].n,18,'rgba(255,255,255,.45)');
-    text(W*.7,H/2+62,two?HERO[1].n:'CPU · '+HERO[1].n,18,'rgba(255,255,255,.45)');
+    text(W*.3,H/2+62,two?HERO[0].n:'YOU · '+HERO[0].n,18,fg(.45));
+    text(W*.7,H/2+62,two?HERO[1].n:'CPU · '+HERO[1].n,18,fg(.45));
   }
   if(obs){rect(obs.x,obs.y,obs.w,obs.h,'#d66bff',1);for(let y=obs.y+12;y<obs.y+obs.h-6;y+=16)rect(obs.x+7,y,obs.w-14,5,'rgba(255,255,255,.55)')}
   items.forEach(icon);
@@ -272,7 +281,7 @@ function intro(){
   const wl=el('li'),wd=el('i');wd.style.background='#d66bff';wd.style.borderRadius='3px';wl.append(wd,'Force field wall');ul.append(wl);
   msg.append(el('b','New game'),el('span',two?'Each player slides on their own bar':'Slide your finger along the bar'));
   if(fx)msg.append(ul);
-  msg.append(el('small',(fx?'Hit a bonus with the ball · ':'')+'first to 5 wins'));
+  msg.append(el('small',(fx?'Hit a bonus with the ball · ':'')+'slide as you hit for spin · first to 5'));
   const rows=stdRows();
   rows.push(['Effects',[['Off',!fx,()=>setFx(false)],['On',fx,()=>setFx(true)]]]);
   rows.push(['Look',[['Comic',!retro,()=>setLook('comic')],['Retro',retro,()=>setLook('retro')]]]);
