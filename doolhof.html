@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Doolhofjacht</title>
-<meta name="claude:search" content="Een doolhofspel in een strakke neonstijl voor de telefoon. Je bent Vonk, een lichtbolletje dat door een gloeiend doolhof zoeft en alle lichtpuntjes opeet, terwijl stekelige Schimmen je achtervolgen. Een zonnester maakt de Schimmen even bang, dan kun je ze vangen. Solo met record en steeds snellere levels, of met twee spelers tegelijk in één doolhof: wie de meeste punten pakt wint. Besturing door te vegen.">
+<title>Shadow Maze</title>
+<meta name="claude:search" content="Shadow Maze: a neon maze game for the phone. You are Spark, a ball of light racing through a glowing maze eating all the lights while spiky Shades chase you. Side tunnels take you to the other side. A sun star scares the Shades so you can catch them. Solo with record and faster levels, or two players at once in one maze: most points wins. Swipe to steer.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b1020">
@@ -27,33 +27,42 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{flex:1 1 0;font:600 clamp(13px,3.8vw,15px) Outfit,system-ui,sans-serif;min-height:44px;padding:0 4px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer;white-space:nowrap}
 button:active{background:rgba(255,255,255,.16)}
 button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
+.opts{pointer-events:auto;display:grid;gap:8px;margin-top:6px}
+.opts .row{display:flex;gap:4px;margin:0;align-items:center}
+.opts em{font:600 12px system-ui,sans-serif;font-style:normal;opacity:.7;width:44px;text-align:left;flex:none}
+.opts .row button{flex:1;min-height:36px;font-size:13px;padding:0 1px}
+.opts .go{min-height:46px;font-size:17px;margin-top:2px}
+.opts [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.opts .go{background:#ffc94a;color:var(--bg)}
 </style>
 </head>
 <body>
 <a class="back" href="./" style="position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;z-index:5;min-height:44px;display:flex;align-items:center;padding:0 6px;color:inherit;font:600 15px system-ui,sans-serif;text-decoration:none;opacity:.8">‹ Menu</a>
-<h1>Doolhofjacht</h1>
+<h1>Shadow Maze</h1>
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
-<div id="bar"><button id="mode">1 speler</button><button id="lvl">Normaal</button><button id="snd">Geluid</button><button id="pause">Pauze</button></div>
+<div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
 <script>
 {
 // Own maze: left half, mirrored. # wall, . light dot, o sun star
-const HALF=["########","#o.....#","#.##.#.#","#.#..#..","#.#.##.#","#......#","###.#.##","#...#...","#.#.###.","#.#.....","#.###.#.","#.....#.","#.#.#.#.","#.#.#...","#...###.","##.#....","#o.#.##.","#.......","#.##.#.#","#....#..","########"];
+const HALF=["########","#o.....#","#.##.#.#","#.#..#..","#.#.##.#","#......#","###.#.##","#...#...","#.#.###.","#.#.....","#.###.#.","......#.","#.#.#.#.","#.#.#...","#...###.","##.#....","#o.#.##.","#.......","#.##.#.#","#....#..","########"];
 const MAP=HALF.map(l=>l+[...l.slice(0,7)].reverse().join(''));
 const W=MAP[0].length,H=MAP.length,HUD=1.3;
 const HOME=[7,9],SPAWN=[[7,17],[7,3]];
-const COL=['#3df5a7','#ff5c8a'],NAME=['Groen','Roze'];
+const COL=['#3df5a7','#ff5c8a'],NAME=['Green','Pink'];
 const SHADE=['#ff4d5e','#a66bff','#ff8a3d','#7d6bff'];
 // name, chaser speed (cells/s), chance of a random turn, scared seconds
-const LV=[['Makkelijk',4.2,.35,8],['Normaal',5.2,.15,6],['Moeilijk',6.1,.04,4.5]];
+const LV=[['Easy',4.2,.35,8],['Normal',5.2,.15,6],['Hard',6.1,.04,4.5]];
 const PSPEED=6.4;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
 let two=false,lv=1,sound=true,state='ready',paused=false,cs=20,ox=0,oy=0,dpr=1;
 let P=[],E=[],dots=null,left=0,level=1,scared=0,chain=0,last=0,clock=0,pops=[],ac=null,wait=0;
 let best=+(localStorage.getItem('doolhof-best')||0);
-const wall=(x,y)=>y<0||y>=H||x<0||x>=W||MAP[y][x]==='#';
+// a row open at the edge is a tunnel to the other side
+const wrapX=x=>(x+W)%W;
+const wall=(x,y)=>y<0||y>=H||MAP[y][wrapX(x)]==='#';
 // distance to the chasers' home, to send caught chasers back
-const homeDist=(()=>{const d=new Map(),k=(x,y)=>y*W+x,q=[HOME];d.set(k(...HOME),0);while(q.length){const[x,y]=q.shift();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(!wall(x+a,y+b)&&!d.has(k(x+a,y+b))){d.set(k(x+a,y+b),d.get(k(x,y))+1);q.push([x+a,y+b])}}return(x,y)=>d.get(k(x,y))??99})();
+const homeDist=(()=>{const d=new Map(),k=(x,y)=>y*W+x,q=[HOME];d.set(k(...HOME),0);while(q.length){const[x,y]=q.shift();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=wrapX(x+a),Y=y+b;if(!wall(X,Y)&&!d.has(k(X,Y))){d.set(k(X,Y),d.get(k(x,y))+1);q.push([X,Y])}}}return(x,y)=>d.get(k(x,y))??99})();
 function resize(){
   const r=wrap.getBoundingClientRect();dpr=devicePixelRatio||1;
   cv.width=r.width*dpr;cv.height=r.height*dpr;
@@ -93,7 +102,7 @@ function travel(m,dist,choose){
     }
     const need=1-m.p;
     if(dist<need){m.p+=dist;return}
-    dist-=need;m.x+=m.dx;m.y+=m.dy;m.p=0;arrive(m);
+    dist-=need;m.x=wrapX(m.x+m.dx);m.y+=m.dy;m.p=0;arrive(m);
   }
 }
 function arrive(m){
@@ -101,7 +110,7 @@ function arrive(m){
   const d=dots[m.y][m.x];if(!d)return;
   dots[m.y][m.x]=0;left--;
   if(d===1){m.score+=10;beep(m.i?1180:990,.03,'triangle',.03)}
-  else{m.score+=50;scared=LV[lv][3]*Math.max(.5,1-(level-1)*.1);chain=0;E.forEach(e=>{if(e.mode!=='eyes'&&e.delay<=0){e.mode='scared';if(e.p>0){e.x+=e.dx;e.y+=e.dy;e.p=1-e.p;e.dx=-e.dx;e.dy=-e.dy}}});beep(300,.35,'sawtooth',.05,900)}
+  else{m.score+=50;scared=LV[lv][3]*Math.max(.5,1-(level-1)*.1);chain=0;E.forEach(e=>{if(e.mode!=='eyes'&&e.delay<=0){e.mode='scared';if(e.p>0){e.x=wrapX(e.x+e.dx);e.y+=e.dy;e.p=1-e.p;e.dx=-e.dx;e.dy=-e.dy}}});beep(300,.35,'sawtooth',.05,900)}
 }
 function playerChoose(m){
   const[wx,wy]=m.want;
@@ -131,7 +140,7 @@ function update(dt){
     if(!p.alive){if(p.lives>0&&(p.back-=dt)<=0){const[x,y]=SPAWN[p.i];Object.assign(p,mover(x,y,p.i?1:-1,0),{alive:true,safe:2})}continue}
     p.safe=Math.max(0,p.safe-dt);
     // instant reversal mid-corridor
-    if(p.p>0&&p.want[0]===-p.dx&&p.want[1]===-p.dy){p.x+=p.dx;p.y+=p.dy;p.dx=-p.dx;p.dy=-p.dy;p.p=1-p.p}
+    if(p.p>0&&p.want[0]===-p.dx&&p.want[1]===-p.dy){p.x=wrapX(p.x+p.dx);p.y+=p.dy;p.dx=-p.dx;p.dy=-p.dy;p.p=1-p.p}
     travel(p,PSPEED*(1+(level-1)*.03)*dt,playerChoose);
   }
   for(const e of E){
@@ -166,16 +175,16 @@ function caught(p,e){
 function cleared(){
   state='between';beep(880,.3,'triangle',.06,1760);
   if(two){setTimeout(over,900);return}
-  setTimeout(()=>{state='level';show('Level '+level+' klaar!','Score '+P[0].score,'Tik voor level '+(level+1))},900);
+  setTimeout(()=>{state='level';show('Level '+level+' cleared!','Score '+P[0].score,'Tap for level '+(level+1))},900);
 }
 function over(){
   state='over';
   if(!two){
     const s=P[0].score,rec=s>best;if(rec){best=s;try{localStorage.setItem('doolhof-best',best)}catch(e){}}
-    show(rec?'Nieuw record!':'Gevangen!','Score '+s+' · level '+level+' · record '+best,'Tik om opnieuw te spelen');return;
+    show(rec?'New record!':'Caught!','Score '+s+' · level '+level+' · record '+best,'Tap to play again');return;
   }
   const[a,b]=P.map(p=>p.score);
-  show(a===b?'Gelijkspel!':NAME[a>b?0:1]+' wint!',a+' – '+b,'Tik voor een revanche');
+  show(a===b?'Draw!':NAME[a>b?0:1]+' wins!',a+' – '+b,'Tap for a rematch');
 }
 // drawing
 function wallPath(){
@@ -204,7 +213,7 @@ function drawPlayer(p){
   for(const s of[1,-1]){ctx.fillStyle='#0b1020';ctx.beginPath();ctx.arc(ex+qx*s,ey+qy*s,r*.15,0,7);ctx.fill()}
   ctx.globalAlpha=1;
   // name tag while starting, so you see who you are
-  if(p.safe>0&&!two){ctx.fillStyle='#fff';ctx.font='800 '+Math.round(cs*.6)+'px Outfit,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('jij',cx,cy-r-cs*.15)}
+  if(p.safe>0&&!two){ctx.fillStyle='#fff';ctx.font='800 '+Math.round(cs*.6)+'px Outfit,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('you',cx,cy-r-cs*.15)}
 }
 function drawChaser(e){
   const[x,y]=pos(e),cx=(x+.5)*cs,cy=(y+.5)*cs,r=cs*.42;
@@ -280,8 +289,27 @@ function loop(t){
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
 function intro(){
-  if(two)show('Tik om te starten','Veeg op je eigen helft om te sturen. Groen speelt onder, Roze boven.','Eet de lichtpuntjes · zonnester = Schimmen vangen · meeste punten wint');
-  else show('Tik om te starten','Veeg om te sturen. Pijltjes werken ook.','Eet alle lichtpuntjes en ontwijk de Schimmen. Een zonnester maakt ze bang · record '+best);
+  if(two)show('New game','Swipe on your own half to steer. Green plays at the bottom, Pink at the top.','Eat the lights · sun star = catch the Shades · most points wins');
+  else show('New game','Swipe to steer. Arrow keys work too. The side exits take you to the other side.','Eat all the lights and dodge the Shades. A sun star scares them · record '+best);
+  choices(stdRows(),()=>{if(state==='ready')start()});
+}
+// start card: pick the options before each game
+function choices(rows,go){
+  const card=msg.querySelector('div')||msg,box=document.createElement('div');box.className='opts';
+  for(const[label,items]of rows){
+    const row=document.createElement('p');row.className='row';const l=document.createElement('em');l.textContent=label;row.append(l);
+    items.forEach(([t,on,fn])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();intro()};row.append(b)});
+    box.append(row);
+  }
+  const g=document.createElement('button');g.className='go';g.textContent='Start ▶';g.onclick=go;box.append(g);
+  box.addEventListener('pointerdown',e=>e.stopPropagation());
+  card.append(box);
+}
+const LVN=['Easy','Normal','Hard'];
+function stdRows(){
+  const r=[['Players',[['1 player',!two,()=>{if(two)mb.click()}],['2 players',two,()=>{if(!two)mb.click()}]]]];
+  if(!two)r.push(['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]);
+  return r;
 }
 function steer(i,dx,dy){const p=P[i];if(p)p.want=[dx,dy]}
 const touches=new Map();
@@ -309,12 +337,12 @@ addEventListener('keydown',e=>{
   steer(two?k[0]:0,k[1],k[2]);
 });
 const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
-function reset(){state='ready';paused=false;pb.textContent='Pauze';P=[];E=[];level=1;fillDots();intro()}
-function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Verder':'Pauze';paused?show('Pauze','','Tik om verder te gaan'):msg.innerHTML=''}
+function reset(){state='ready';paused=false;pb.textContent='Pause';P=[];E=[];level=1;fillDots();intro()}
+function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
 pb.onclick=togglePause;
-sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Geluid':'Stil'};
+sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
-mb.onclick=()=>{two=!two;mb.textContent=two?'2 spelers':'1 speler';reset()};
+mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';reset()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 resize();reset();requestAnimationFrame(loop);
 }

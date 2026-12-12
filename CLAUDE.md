@@ -5,17 +5,19 @@ Elk spel speel je tegen de computer of met twee spelers op hetzelfde scherm.
 
 ## Structuur
 
-- `index.html` – startmenu met een kaart per spel (lijst `games` in het script).
-- `pong.html`, `airhockey.html`, `slangen.html`, `doolhof.html`, `sterren.html` – elk spel is één zelfstandig HTML-bestand (HTML, CSS en JS samen), zonder build-stap.
+- `index.html` – startmenu "Arcade Cabinet" met een kaart per spel (lijst `games` in het script) en een korte intro-animatie bij openen (één keer per bezoek, tik om over te slaan).
+- `pong.html` (Pong), `airhockey.html` (Air Hockey), `slangen.html` (Viper Clash), `doolhof.html` (Shadow Maze), `sterren.html` (Star Sentry) – elk spel is één zelfstandig HTML-bestand (HTML, CSS en JS samen), zonder build-stap.
 - `manifest.webmanifest`, `sw.js`, `icons/` – installeerbaar op het beginscherm en offline speelbaar.
 - Hosting: statische site (Netlify), geen build-commando, publish directory = root.
 
 ## Afspraken voor elk spel
 
-- **Taal:** teksten op het scherm in het Nederlands; code (variabelen, functies) in het Engels.
+- **Taal:** alles in het Engels (teksten op het scherm en code).
 - **Mobiel eerst:** staand scherm, besturing met aanraken; muis en toetsenbord werken ook.
 - **1 of 2 spelers:** 2 spelers spelen op één scherm, ieder op een eigen helft (speler 1 onder, speler 2 boven). Tekst voor speler 2 staat op zijn kop.
-- **Vaste knoppenbalk onderaan:** `1 speler/2 spelers`, moeilijkheid (`Makkelijk/Normaal/Moeilijk`, verborgen bij 2 spelers), `Geluid/Stil`, `Pauze/Verder`. Alles op één regel, ook op een scherm van 360px breed.
+- **Startkaart:** bij de start van elk spel kies je in de kaart `Players` (1/2), `Level` (bij 1 speler) en, waar het spel die heeft, `Look` (Modern/Comic of Retro; Viper Clash en Pong). Knop `Start ▶` (functie `choices()`).
+- **Vaste knoppenbalk onderaan:** `1 player/2 players`, `Easy/Normal/Hard` (verborgen bij 2 spelers), `Sound/Mute`, `Pause/Resume`. Alles op één regel, ook op een scherm van 360px breed.
+- **Mini-controller** (Viper Clash, Star Sentry): vast in het midden, net onder het speelveld (speler 2 bij Viper Clash erboven, gedraaid).
 - **Spelverloop:** tik om te starten, eerst tot N punten of rondes wint, tik voor een revanche. Pauzeert automatisch als de app naar de achtergrond gaat.
 - Linkje `‹ Menu` linksboven terug naar `index.html`.
 - Geluid via WebAudio (korte piepjes), pas na de eerste tik.
@@ -36,9 +38,9 @@ Twee vingers tegelijk (2 spelers) moet op een echte telefoon worden getest.
 
 ## Ideeën voor volgende spellen
 
-Breakout, Vier op een rij, Tanks (doolhof met kaatsende kogels), Reactiespel, een ruimteshooter die vooruit scrollt (Sterrenwacht is een vaste shooter).
+Breakout, Vier op een rij, Tanks (doolhof met kaatsende kogels), Reactiespel, een ruimteshooter die vooruit scrollt (Star Sentry is een vaste shooter).
 
-Sterrenwacht speel je met 2 spelers om de beurt (één schip past niet op twee helften).
+Star Sentry speel je met 2 spelers om de beurt (één schip past niet op twee helften).
 
 ## Open punten
 

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Airhockey</title>
-<meta name="claude:search" content="Een speelbaar airhockeyspel voor de telefoon. Je schuift een rode slagstok over je eigen helft van een witte airhockeytafel en probeert de puck in het doel van de tegenstander te slaan, tegen de computer of met twee spelers op één scherm. Eerste tot 7 wint.">
+<title>Air Hockey</title>
+<meta name="claude:search" content="A playable air hockey game for the phone. Slide a red mallet over your half of a white air hockey table and knock the puck into the opponent goal, against the computer or with two players on one screen. First to 7 wins.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0b2a">
@@ -33,15 +33,23 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{flex:1 1 0;font:600 clamp(14px,3.8vw,16px) "Exo 2",system-ui,sans-serif;min-height:44px;padding:0 4px;border:0;border-radius:10px;background:#fff;color:var(--bg);cursor:pointer;white-space:nowrap}
 button:active{transform:translateY(2px)}
 button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.opts{pointer-events:auto;display:grid;gap:8px;margin-top:6px}
+.opts .row{display:flex;gap:4px;margin:0;align-items:center}
+.opts em{font:600 12px system-ui,sans-serif;font-style:normal;opacity:.7;width:44px;text-align:left;flex:none}
+.opts .row button{flex:1;min-height:36px;font-size:13px;padding:0 1px}
+.opts .go{min-height:46px;font-size:17px;margin-top:2px}
+.opts .row button{background:rgba(255,255,255,.15);color:#fff}
+.opts [aria-pressed=true]{background:#fff!important;color:var(--bg)!important}
+.opts .go{background:var(--red);color:#fff}
 </style>
-<h1>Airhockey</h1>
+<h1>Air Hockey</h1>
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
-<div id="bar"><button id="mode">1 speler</button><button id="lvl">Normaal</button><button id="snd">Geluid</button><button id="pause">Pauze</button></div>
+<div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
 <script>
 {
 const W=460,H=800,PR=20,MR=34,GW=170,WIN=7,MAXV=26,SUB=4;
 const COL=['#e63946','#1d6fe0'];
-const LV=[['Makkelijk',4.5],['Normaal',7.5],['Moeilijk',11]];
+const LV=[['Easy',4.5],['Normal',7.5],['Hard',11]];
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
 let two=false,lv=1,sound=true,state='ready',paused=false,scale=1,ox=0,oy=0,dpr=1;
 let M,pk,score=[0,0],wait=0,flash=0,flashWho=0,tg=[null,null],ptr={},keys={},ac=null,lastHit=0;
@@ -67,10 +75,10 @@ function lim(i,p){
 function cpuTarget(){
   const m=M[1];
   if(pk.y<H/2-PR){
-    if(pk.y>m.y+8)return{x:pk.x+(pk.x-W/2)*.08,y:pk.y-4};       // aanvallen: duw de puck omlaag
-    return{x:pk.x+(pk.x<W/2?1:-1)*(MR+PR),y:pk.y-MR-PR};          // eromheen naar achteren
+    if(pk.y>m.y+8)return{x:pk.x+(pk.x-W/2)*.08,y:pk.y-4};       // attack: push the puck down
+    return{x:pk.x+(pk.x<W/2?1:-1)*(MR+PR),y:pk.y-MR-PR};          // go around it to the back
   }
-  return{x:W/2+(pk.x-W/2)*.45,y:105};                               // verdedigen voor het doel
+  return{x:W/2+(pk.x-W/2)*.45,y:105};                               // defend in front of the goal
 }
 function goal(who){
   score[who]++;flash=40;flashWho=who;beep(who?220:880,.4,'square',.06);
@@ -78,7 +86,7 @@ function goal(who){
   place();pk={x:W/2,y:who?H*.68:H*.32,vx:0,vy:0};wait=45;
 }
 function step(){
-  // doelen per slagstok bepalen
+  // targets per mallet
   const nt=[0,1].map(i=>{
     const m=M[i];
     if(i===1&&!two)return cpuTarget();
@@ -131,7 +139,7 @@ function draw(){
   const r=wrap.getBoundingClientRect();
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);
   ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
-  // rand en tafel
+  // rim and table
   ctx.beginPath();ctx.roundRect(-16,-16,W+32,H+32,38);ctx.fillStyle=flash>0&&(flash>>2)%2?COL[flashWho]:'#16335f';ctx.fill();
   ctx.fillStyle='#050d1c';ctx.fillRect(W/2-GW/2,-16,GW,17);ctx.fillRect(W/2-GW/2,H-1,GW,17);
   ctx.beginPath();ctx.roundRect(0,0,W,H,24);ctx.fillStyle='#f3f6fa';ctx.fill();
@@ -142,13 +150,13 @@ function draw(){
   ctx.strokeStyle=COL[1];
   ctx.beginPath();ctx.arc(W/2,0,GW/2+14,0,Math.PI);ctx.stroke();
   ctx.beginPath();ctx.arc(W/2,H,GW/2+14,Math.PI,2*Math.PI);ctx.stroke();
-  // stand: elke speler leest zijn eigen getal
+  // score: each player reads their own number
   ctx.font='800 italic 64px "Exo 2",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillStyle='rgba(230,57,70,.25)';ctx.fillText(score[0],W-62,H/2+58);
   ctx.save();ctx.translate(W-62,H/2-58);if(two)ctx.rotate(Math.PI);ctx.fillStyle='rgba(29,111,224,.25)';ctx.fillText(score[1],0,0);ctx.restore();
   ctx.font='600 15px "Exo 2",sans-serif';ctx.fillStyle='rgba(11,26,51,.35)';ctx.textAlign='left';
-  ctx.fillText(two?'SPELER 1':'JIJ',18,H/2+22);
-  ctx.save();ctx.translate(18,H/2-22);if(two){ctx.rotate(Math.PI);ctx.textAlign='right'}ctx.fillText(two?'SPELER 2':'CPU',0,0);ctx.restore();
+  ctx.fillText(two?'PLAYER 1':'YOU',18,H/2+22);
+  ctx.save();ctx.translate(18,H/2-22);if(two){ctx.rotate(Math.PI);ctx.textAlign='right'}ctx.fillText(two?'PLAYER 2':'CPU',0,0);ctx.restore();
   mallet(M[1],COL[1]);mallet(M[0],COL[0]);
   if(!(wait>0&&(wait>>3)%2&&state==='play')){
     circle(pk.x+2,pk.y+4,PR,'rgba(0,0,0,.2)');circle(pk.x,pk.y,PR,'#15171c');
@@ -159,9 +167,28 @@ function draw(){
 function loop(){if(state==='play'&&!paused)step();draw();requestAnimationFrame(loop)}
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
-function intro(){show('Tik om te starten',two?'Ieder bestuurt zijn slagstok op de eigen helft':'Sleep je rode slagstok over je eigen helft','Eerste tot 7 wint')}
-function endMsg(w){show(two?'Speler '+(w+1)+' wint!':w?'Computer wint':'Jij wint!',score[0]+' – '+score[1],'Tik voor een revanche')}
-// invoer
+function intro(){show('New game',two?'Each player moves their mallet on their own half':'Drag your red mallet around your own half','First to 7 wins');choices(stdRows(),()=>{if(state!=='play')start()})}
+// start card: pick the options before each game
+function choices(rows,go){
+  const card=msg.querySelector('div')||msg,box=document.createElement('div');box.className='opts';
+  for(const[label,items]of rows){
+    const row=document.createElement('p');row.className='row';const l=document.createElement('em');l.textContent=label;row.append(l);
+    items.forEach(([t,on,fn])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();intro()};row.append(b)});
+    box.append(row);
+  }
+  const g=document.createElement('button');g.className='go';g.textContent='Start ▶';g.onclick=go;box.append(g);
+  box.addEventListener('pointerdown',e=>e.stopPropagation());
+  card.append(box);
+}
+const LVN=['Easy','Normal','Hard'];
+function stdRows(){
+  const r=[['Players',[['1 player',!two,()=>{if(two)mb.click()}],['2 players',two,()=>{if(!two)mb.click()}]]]];
+  if(!two)r.push(['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]);
+  return r;
+}
+
+function endMsg(w){show(two?'Player '+(w+1)+' wins!':w?'Computer wins':'You win!',score[0]+' – '+score[1],'Tap for a rematch')}
+// input
 function toL(e){const r=wrap.getBoundingClientRect();return{x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale}}
 wrap.addEventListener('pointerdown',e=>{
   if(state!=='play'){start();return}
@@ -182,11 +209,11 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
 const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
-function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Verder':'Pauze';paused?show('Pauze','','Tik om verder te gaan'):msg.innerHTML=''}
+function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
 pb.onclick=togglePause;
-sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Geluid':'Stil'};
+sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
-mb.onclick=()=>{two=!two;mb.textContent=two?'2 spelers':'1 speler';lb.style.display=two?'none':'';state='ready';paused=false;pb.textContent='Pauze';score=[0,0];place();pk={x:W/2,y:H/2,vx:0,vy:0};intro()};
+mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';lb.style.display=two?'none':'';state='ready';paused=false;pb.textContent='Pause';score=[0,0];place();pk={x:W/2,y:H/2,vx:0,vy:0};intro()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 resize();intro();loop();
 }

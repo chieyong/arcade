@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Arcadekast</title>
-<meta name="claude:search" content="Startmenu van een verzameling klassieke spelletjes voor de telefoon: Pong, Airhockey, Slangenduel, Doolhofjacht en Sterrenwacht. Elk spel speel je tegen de computer of met twee spelers op één scherm. Donkere pagina met grote spelkaarten.">
+<title>Arcade Cabinet</title>
+<meta name="claude:search" content="Start menu of a collection of classic games for the phone: Pong, Air Hockey, Viper Clash, Shadow Maze and Star Sentry. Play each game against the computer or with two players on one screen. Opens with a short neon intro animation. Dark page with big game cards.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0b2a">
@@ -24,27 +24,50 @@ a.card:active{transform:scale(.98)}
 a.card svg{display:block;width:100%;height:auto}
 a.card b{font:800 20px Orbitron,system-ui,sans-serif;padding:12px 14px 2px}
 a.card span{padding:0 14px 14px;opacity:.75;font-size:14px}
+/* intro: short neon animation when the app opens, tap to skip */
+#intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:hidden;background:#07051a;cursor:pointer;transition:opacity .45s}
+#intro.out{opacity:0;pointer-events:none}
+#intro .grid{position:absolute;left:-50%;right:-50%;bottom:-10%;height:55%;background:linear-gradient(transparent 0 46%,#ff3dd8 46% 54%,transparent 54%) 0 0/100% 40px,linear-gradient(90deg,transparent 0 47%,#39d0ff 47% 53%,transparent 53%) 0 0/60px 100%;transform:perspective(220px) rotateX(62deg);transform-origin:bottom;opacity:.55;animation:floor .6s linear infinite;mask-image:linear-gradient(transparent,#000 60%)}
+#intro .sun{position:absolute;top:24%;width:180px;height:180px;border-radius:50%;background:linear-gradient(#ffd23f,#ff3d8b);box-shadow:0 0 60px #ff3d8b;animation:rise 1.2s ease-out both}
+#intro .t{position:relative;text-align:center;margin-top:-6vh}
+#intro .t b{display:block;font:800 clamp(34px,11vw,64px)/1 Orbitron,system-ui,sans-serif;letter-spacing:2px;color:#fff;text-shadow:0 0 8px #39d0ff,0 0 24px #39d0ff,0 0 48px #ff3dd8}
+#intro .t b span{display:inline-block;opacity:0;animation:drop .5s cubic-bezier(.3,1.6,.5,1) forwards}
+#intro .t i{display:block;margin-top:22px;font:800 15px Orbitron,system-ui,sans-serif;letter-spacing:4px;font-style:normal;color:#ffd23f;opacity:0;animation:blink .8s steps(1) 1.3s infinite}
+@keyframes floor{to{background-position:0 40px,0 0}}
+@keyframes rise{from{transform:translateY(60px);opacity:0}}
+@keyframes drop{from{opacity:0;transform:translateY(-40px) scale(1.4)}to{opacity:1;transform:none}}
+@keyframes blink{0%{opacity:1}50%{opacity:0}}
 </style>
 </head>
 <body>
-<h1>Arcadekast</h1>
-<p class="sub">Klassiekers voor 1 of 2 spelers op één scherm</p>
+<div id="intro" role="button" aria-label="Skip intro" hidden><div class="sun"></div><div class="grid"></div><div class="t"><b>ARCADE<br>CABINET</b><i>PRESS START</i></div></div>
+<h1>Arcade Cabinet</h1>
+<p class="sub">Classics for 1 or 2 players on one screen</p>
 <main id="list"></main>
 <script>
 {
 const games=[
-  {href:'pong.html',name:'Pong',info:'Effecten naar keuze · eerste tot 7',bg:'#e4472b',
+  {href:'pong.html',name:'Pong',info:'Comic or retro · first to 7',bg:'#e4472b',
    art:'<rect x="0" y="0" width="300" height="150" fill="#ffcf1f"/><rect x="20" y="15" width="260" height="120" fill="#182456" stroke="#111" stroke-width="4"/><rect x="40" y="45" width="10" height="45" rx="5" fill="#35d0ff" stroke="#111" stroke-width="2"/><rect x="250" y="60" width="10" height="45" rx="5" fill="#ff6a2b" stroke="#111" stroke-width="2"/><circle cx="170" cy="70" r="8" fill="#fff" stroke="#111" stroke-width="2"/><line x1="150" y1="20" x2="150" y2="130" stroke="rgba(255,255,255,.2)" stroke-width="3" stroke-dasharray="8 8"/>'},
-  {href:'airhockey.html',name:'Airhockey',info:'Slagstok en puck · eerste tot 7',
+  {href:'airhockey.html',name:'Air Hockey',info:'Mallet and puck · first to 7',
    art:'<rect width="300" height="150" fill="#0b1a33"/><rect x="25" y="12" width="250" height="126" rx="18" fill="#f3f6fa" stroke="#16335f" stroke-width="8"/><line x1="150" y1="16" x2="150" y2="134" stroke="#e63946" stroke-width="3"/><circle cx="150" cy="75" r="28" fill="none" stroke="#e63946" stroke-width="3"/><circle cx="105" cy="90" r="17" fill="#e63946"/><circle cx="105" cy="90" r="7" fill="#b52a35"/><circle cx="215" cy="55" r="17" fill="#1d6fe0"/><circle cx="215" cy="55" r="7" fill="#1553ab"/><circle cx="160" cy="68" r="9" fill="#15171c"/>'},
-  {href:'slangen.html',name:'Slangenduel',info:'Duel, lichtspoor of solo · eerste tot 5',
+  {href:'slangen.html',name:'Viper Clash',info:'Duel, trail or solo · first to 5',
    art:'<defs><radialGradient id="sg" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#1a2246"/><stop offset="1" stop-color="#0b1020"/></radialGradient></defs><rect width="300" height="150" fill="url(#sg)"/><rect x="20" y="12" width="260" height="126" rx="14" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.12)"/><path d="M50 115 H120 V75 H150" fill="none" stroke="#3df5a7" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><path d="M250 30 H190 V65 H170" fill="none" stroke="#ff5c8a" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><circle cx="153" cy="72" r="2.6" fill="#fff"/><circle cx="153" cy="79" r="2.6" fill="#fff"/><circle cx="167" cy="62" r="2.6" fill="#fff"/><circle cx="167" cy="69" r="2.6" fill="#fff"/><circle cx="215" cy="108" r="16" fill="#ffc94a" opacity=".2"/><circle cx="215" cy="108" r="7" fill="#ffc94a"/>'},
-  {href:'doolhof.html',name:'Doolhofjacht',info:'Eet de lichtjes · solo of samen',
+  {href:'doolhof.html',name:'Shadow Maze',info:'Eat the lights · solo or together',
    art:'<rect width="300" height="150" fill="#0b1020"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 14 H278 V136 H22 Z M80 40 V70 H120 M220 40 V70 H180 M150 14 V45 M95 105 H205" stroke="#3b48b8" stroke-width="12" opacity=".7"/><path d="M22 14 H278 V136 H22 Z M80 40 V70 H120 M220 40 V70 H180 M150 14 V45 M95 105 H205" stroke="#8f9bff" stroke-width="3"/></g><g fill="#ffd98a"><circle cx="60" cy="88" r="3"/><circle cx="85" cy="88" r="3"/><circle cx="135" cy="88" r="3"/><circle cx="160" cy="88" r="3"/><circle cx="185" cy="88" r="3"/></g><path d="M245 108 l5 10 11 1 -8 7 3 11 -11 -6 -11 6 3 -11 -8 -7 11 -1z" fill="#ffc94a"/><circle cx="110" cy="88" r="20" fill="#3df5a7" opacity=".25"/><circle cx="110" cy="88" r="12" fill="#3df5a7"/><circle cx="114" cy="84" r="2.2" fill="#0b1020"/><circle cx="114" cy="92" r="2.2" fill="#0b1020"/><path d="M225 88 l6 -11 1 8 9 -5 -4 9 10 0 -9 5 9 5 -10 0 4 9 -9 -5 -1 8 -6 -11 -6 11 -1 -8 -9 5 4 -9 -10 0 9 -5 -9 -5 10 0 -4 -9 9 5 1 -8z" fill="#ff8a3d"/><circle cx="225" cy="88" r="5" fill="#fff"/><circle cx="222" cy="88" r="2.5" fill="#0b1020"/>'},
-  {href:'sterren.html',name:'Sterrenwacht',info:'Hou de golven tegen · record',
+  {href:'sterren.html',name:'Star Sentry',info:'Hold back the waves · record',
    art:'<rect width="300" height="150" fill="#0b1020"/><g fill="#e8ecff" opacity=".5"><circle cx="30" cy="20" r="1.5"/><circle cx="270" cy="40" r="1.5"/><circle cx="60" cy="110" r="1"/><circle cx="250" cy="120" r="1"/><circle cx="150" cy="70" r="1"/></g><g fill="none" stroke="#ffc94a" stroke-width="3"><ellipse cx="100" cy="30" rx="16" ry="5" transform="rotate(-20 100 30)"/><ellipse cx="200" cy="30" rx="16" ry="5" transform="rotate(-20 200 30)"/></g><circle cx="100" cy="30" r="8" fill="#ffc94a"/><circle cx="200" cy="30" r="8" fill="#ffc94a"/><g fill="#ff5c8a"><path d="M137 62 a13 13 0 0 1 26 0 v3 h-26z"/></g><g stroke="#ff5c8a" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M142 65 q2 6 -1 11 M150 65 q2 6 -1 11 M158 65 q2 6 -1 11"/></g><circle cx="145" cy="58" r="2" fill="#0b1020"/><circle cx="155" cy="58" r="2" fill="#0b1020"/><path d="M90 60 l9 11 -9 11 -9 -11z M210 60 l9 11 -9 11 -9 -11z" fill="#39d0ff"/><rect x="148" y="88" width="4" height="12" rx="2" fill="#3df5a7"/><path d="M150 108 q8 14 18 28 q-18 -6 -36 0 q10 -14 18 -28z" fill="#3df5a7"/><ellipse cx="150" cy="124" rx="3.5" ry="6" fill="#fff" opacity=".85"/>'}
 ];
 document.getElementById('list').innerHTML=games.map(g=>`<a class="card" href="${g.href}"><svg viewBox="0 0 300 150" aria-hidden="true">${g.art}</svg><b>${g.name}</b><span>${g.info}</span></a>`).join('');
+// intro once per visit; skipped with reduced motion
+const intro=document.getElementById('intro');
+if(!sessionStorage.getItem('introSeen')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  sessionStorage.setItem('introSeen','1');intro.hidden=false;
+  const t=intro.querySelector('b');let k=0;
+  t.innerHTML=t.innerHTML.split('<br>').map(w=>[...w].map(c=>'<span style="animation-delay:'+(.08*k++)+'s">'+c+'</span>').join('')).join('<br>');
+  const done=()=>{intro.classList.add('out');setTimeout(()=>intro.remove(),500)};
+  intro.addEventListener('click',done);setTimeout(done,2800);
+}else intro.remove();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Pong</title>
-<meta name="claude:search" content="Pong in stripstijl: twee eigen helden, Bliksem en Magma, spelen tegen elkaar of tegen de computer. De bal raakt bonussen zoals een groter batje of een schild, en belemmeringen zoals een krimpstraal, ijs en een bewegende krachtveldmuur. Gele striphoes met rasterpuntjes, speelbaar. De bonussen en belemmeringen staan standaard uit en zijn met de knop Effecten aan te zetten. Besturing met vinger, muis of toetsen.">
+<meta name="claude:search" content="Pong in comic style: two original heroes, Bolt and Magma, play each other or the computer. Optional effects: bonuses like a bigger paddle or a shield and hindrances like a shrink ray, ice and a moving force field wall. Also a retro look in black and white blocks. Choose players, level, effects and look before each game. Control with finger, mouse or keys.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0b2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffcf1f,#10173a);--ink:light-dark(#111,#ffcf1f);--dot:light-dark(rgba(0,0,0,.13),rgba(255,207,31,.12));--scr:#182456;--p1:#35d0ff;--p2:#ff6a2b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -26,7 +26,7 @@ h1{font-size:clamp(26px,7vw,52px);font-weight:400;margin:2px 0 8px;padding:0 76p
 #box{flex:1;width:100%;max-width:1000px;border:4px solid #111;box-shadow:7px 7px 0 #111;background:var(--scr);display:flex;transform:rotate(.4deg)}
 #wrap{flex:1;position:relative;overflow:hidden;background:radial-gradient(rgba(255,255,255,.06) 1.5px,transparent 1.6px) 0 0/12px 12px}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#fff;padding:20px;pointer-events:none}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#fff;padding:20px;pointer-events:none}
 #msg b{font-weight:400;font-size:clamp(30px,7vw,48px);color:#ffcf1f;-webkit-text-stroke:1.5px #111;text-shadow:4px 4px 0 #111}
 #msg span{font-size:20px}
 #msg ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,auto);gap:6px 18px;font-size:16px;text-align:start}
@@ -35,33 +35,48 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
 #bar{flex-wrap:nowrap;width:100%;max-width:640px;gap:6px}
 #bar button{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fx{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:0 14px 0 8px;min-height:40px;border-radius:22px;background:#e9e4cf;color:#8a8573;border-color:#8a8573;box-shadow:3px 3px 0 #8a8573}
-#fx i{position:relative;width:40px;height:22px;border-radius:11px;background:#c9c3aa;border:2px solid #8a8573;flex:none}
-#fx i::after{content:"";position:absolute;top:1px;left:1px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #8a8573;box-sizing:border-box;transition:left .15s}
-#fx[aria-checked=true]{background:#fff;color:#111;border-color:#111;box-shadow:3px 3px 0 #111}
-#fx[aria-checked=true] i{background:linear-gradient(90deg,#35d0ff,#7dff6a,#ff6a2b);border-color:#111}
-#fx[aria-checked=true] i::after{left:19px;border-color:#111}
 button{font:inherit;font-size:clamp(13px,3.8vw,18px);letter-spacing:.5px;min-height:44px;padding:0 3px;border:3px solid #111;background:#fff;color:#111;box-shadow:3px 3px 0 #111;cursor:pointer}
 button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
 button:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
+.opts{pointer-events:auto;display:grid;gap:8px;margin-top:6px}
+.opts .row{display:flex;gap:4px;margin:0;align-items:center}
+.opts em{font:600 12px system-ui,sans-serif;font-style:normal;opacity:.7;width:44px;text-align:left;flex:none}
+.opts .row button{flex:1;min-height:36px;font-size:13px;padding:0 1px}
+.opts .go{min-height:46px;font-size:17px;margin-top:2px}
+#msg .opts{width:min(300px,100%);margin-top:0}
+#msg .opts em{color:#fff}
+#msg .opts .row button{font-size:clamp(12px,3.6vw,16px)}
+#msg .opts [aria-pressed=true]{background:#ffcf1f}
+#msg .opts .go{background:#7dff6a}
+/* retro look */
+body.retro{background:#000;color:#fff;font-family:system-ui,sans-serif;letter-spacing:0}
+.retro h1{font:400 clamp(18px,5.5vw,30px)/1.2 "Press Start 2P",monospace;transform:none;margin:10px 0 12px}
+.retro #box{border:4px solid #fff;box-shadow:none;transform:none;background:#000}
+.retro #wrap{background:none}
+.retro button{font:700 clamp(12px,3.6vw,15px) system-ui,sans-serif;border:2px solid #fff;background:#000;color:#fff;box-shadow:none}
+.retro button:active{transform:none;background:#333}
+.retro #msg b{font:400 clamp(14px,4.4vw,22px)/1.4 "Press Start 2P",monospace;color:#fff;-webkit-text-stroke:0;text-shadow:none}
+.retro #msg span,.retro #msg small,.retro #msg ul{font-family:system-ui,sans-serif}
+.retro #msg .opts [aria-pressed=true]{background:#fff;color:#000}
+.retro #msg .opts .go{background:#fff;color:#000}
 </style>
 <h1>Pong</h1>
-<button id="fx" role="switch" aria-checked="false"><i></i><span>Effecten uit</span></button>
 <div id="box"><div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div></div>
-<div id="bar"><button id="mode">1 speler</button><button id="pause">Pauze</button><button id="snd">Geluid</button><button id="lvl">Normaal</button></div>
+<div id="bar"><button id="mode">1 player</button><button id="pause">Pause</button><button id="snd">Sound</button><button id="lvl">Normal</button></div>
 <script>
 {
-const W=800,H=500,PW=16,PH=90,BR=10,IR=20,WIN=7,FONT='Bangers,Impact,sans-serif';
+const W=800,H=500,PW=16,PH=90,BR=10,IR=20,WIN=7;
+let FONT='Bangers,Impact,sans-serif',retro=false;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
-const HERO=[{n:'BLIKSEM',c:'#35d0ff'},{n:'MAGMA',c:'#ff6a2b'}];
-// bonussen helpen wie de bal het laatst raakte, belemmeringen treffen de tegenstander
+const HERO=[{n:'BOLT',c:'#35d0ff'},{n:'MAGMA',c:'#ff6a2b'}];
+// bonuses help whoever hit the ball last, hindrances hit the opponent
 const ITEMS={
-  grow:{n:'REUZENKRACHT!',c:'#7dff6a',d:'Groter batje',good:1},
-  shield:{n:'SCHILD!',c:'#ffcf1f',d:'Schild redt één punt',good:1},
-  shrink:{n:'KRIMPSTRAAL!',c:'#d66bff',d:'Tegenstander krimpt',good:0},
-  freeze:{n:'BEVROREN!',c:'#bdf3ff',d:'Tegenstander bevriest',good:0}
+  grow:{n:'GIANT POWER!',c:'#7dff6a',d:'Bigger paddle',good:1},
+  shield:{n:'SHIELD!',c:'#ffcf1f',d:'Shield saves a point',good:1},
+  shrink:{n:'SHRINK RAY!',c:'#d66bff',d:'Opponent shrinks',good:0},
+  freeze:{n:'FROZEN!',c:'#bdf3ff',d:'Opponent freezes',good:0}
 };
-const LV=[['Makkelijk',4.2,.55],['Normaal',6,.75],['Moeilijk',8.5,.95]];
+const LV=[['Easy',4.2,.55],['Normal',6,.75],['Hard',8.5,.95]];
 let lv=1,sound=true,state='ready',paused=false,portrait=false,scale=1,ox=0,oy=0,two=false,fx=false;
 let P,b={},score=[0,0],keys={},held={},tg=[null,null],ptr={},ac=null,serveDir=1,items=[],pops=[],obs=null,tick=0,shake=0;
 function fresh(){P=[0,1].map(i=>({y:H/2,grow:0,shrink:0,freeze:0,shield:false}))}
@@ -115,10 +130,10 @@ function step(){
     P[1].y+=Math.max(-spd,Math.min(spd,goal-P[1].y));
   }
   for(const m of P){const h=ph(m);m.y=Math.max(h/2,Math.min(H-h/2,m.y));if(m.grow>0)m.grow--;if(m.shrink>0)m.shrink--;if(m.freeze>0)m.freeze--}
-  // bonussen verschijnen
+  // bonuses appear
   if(fx&&tick%330===0&&items.length<2){const ks=Object.keys(ITEMS);items.push({k:ks[Math.random()*ks.length|0],x:W*(.3+Math.random()*.4),y:40+Math.random()*(H-80),t:600})}
   items=items.filter(it=>--it.t>0);
-  // krachtveld-muur
+  // force field wall
   if(fx&&!obs&&tick%1000===500)obs={x:W/2-15,y:H/2-55,w:30,h:110,vy:2.4,t:660};
   if(obs){obs.y+=obs.vy;if(obs.y<10||obs.y+obs.h>H-10)obs.vy*=-1;if(--obs.t<=0)obs=null}
   if(b.wait>0){b.wait--;return}
@@ -132,20 +147,20 @@ function step(){
   if(obs&&b.x+BR>obs.x&&b.x-BR<obs.x+obs.w&&b.y+BR>obs.y&&b.y-BR<obs.y+obs.h){
     if(px+BR<=obs.x||px-BR>=obs.x+obs.w){b.vx*=-1;b.x=b.vx<0?obs.x-BR:obs.x+obs.w+BR}
     else{b.vy*=-1;b.y=b.vy<0?obs.y-BR:obs.y+obs.h+BR}
-    pop(b.x,b.y,'KLONK!','#d66bff');beep(150,.08);if(fx)shake=6;
+    pop(b.x,b.y,'CLONK!','#d66bff');beep(150,.08);if(fx)shake=6;
   }
   for(const it of items)if(Math.hypot(b.x-it.x,b.y-it.y)<BR+IR){take(it);it.t=0}
   items=items.filter(it=>it.t>0);
-  // schild
-  if(b.x<8&&P[0].shield){P[0].shield=false;b.x=8;b.vx=Math.abs(b.vx);pop(40,b.y,'GERED!','#ffcf1f');beep(700,.2,'triangle')}
-  if(b.x>W-8&&P[1].shield){P[1].shield=false;b.x=W-8;b.vx=-Math.abs(b.vx);pop(W-40,b.y,'GERED!','#ffcf1f');beep(700,.2,'triangle')}
+  // shield
+  if(b.x<8&&P[0].shield){P[0].shield=false;b.x=8;b.vx=Math.abs(b.vx);pop(40,b.y,'SAVED!','#ffcf1f');beep(700,.2,'triangle')}
+  if(b.x>W-8&&P[1].shield){P[1].shield=false;b.x=W-8;b.vx=-Math.abs(b.vx);pop(W-40,b.y,'SAVED!','#ffcf1f');beep(700,.2,'triangle')}
   if(b.x<-30||b.x>W+30){
     const who=b.x<0?1:0;score[who]++;serveDir=who?-1:1;if(fx)shake=12;
-    pop(who?W*.7:W*.3,H/2-70,'KABOEM!',HERO[who].c);beep(who?160:880,.3);
+    pop(who?W*.7:W*.3,H/2-70,'KABOOM!',HERO[who].c);beep(who?160:880,.3);
     if(score[who]>=WIN){state='over';endMsg(who)}else serve();
   }
 }
-// tekenen in logische coördinaten; staand draait het veld (speler 1 onderaan)
+// draw in logical coordinates; in portrait the field turns (player 1 at the bottom)
 function T(x,y){return portrait?[ox+y*scale,oy+(W-x)*scale]:[ox+x*scale,oy+y*scale]}
 function rect(x,y,w,h,col,line){const[a,c]=T(x,y),[e,f]=T(x+w,y+h),X=Math.min(a,e),Y=Math.min(c,f),Ww=Math.abs(e-a),Hh=Math.abs(f-c);ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(X,Y,Ww,Hh,Math.min(Ww,Hh)/2);ctx.fill();if(line){ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.stroke()}}
 function circ(x,y,r,col,line){const[a,c]=T(x,y);ctx.beginPath();ctx.arc(a,c,r*scale,0,7);ctx.fillStyle=col;ctx.fill();if(line){ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.stroke()}}
@@ -168,19 +183,32 @@ function paddle(i){
   const m=P[i],h=ph(m),x=i?W-30-PW:30,col=m.freeze>0?'#bdf3ff':HERO[i].c;
   if(m.grow>0||m.shrink>0)rect(x-4,m.y-h/2-4,PW+8,h+8,m.grow>0?'rgba(125,255,106,.35)':'rgba(214,107,255,.35)');
   rect(x,m.y-h/2,PW,h,col,1);
-  // embleem: bliksemschicht of vlam als stip
+  // emblem dot
   circ(x+PW/2,m.y,5,'#111');
   if(m.shield)rect(i?W-6:2,6,4,H-12,'#ffcf1f');
+}
+function sq(x,y,w,h,col){const[a,c]=T(x,y),[e,f]=T(x+w,y+h);ctx.fillStyle=col;ctx.fillRect(Math.min(a,e),Math.min(c,f),Math.abs(e-a),Math.abs(f-c))}
+// retro: black and white blocks, like an old TV game
+function drawRetro(){
+  for(let y=6;y<H;y+=28)sq(W/2-3,y,6,14,'#fff');
+  text(W*.38,H/2,score[0],56,'rgba(255,255,255,.55)');text(W*.62,H/2,score[1],56,'rgba(255,255,255,.55)');
+  if(obs)sq(obs.x,obs.y,obs.w,obs.h,'#888');
+  items.forEach(icon);
+  for(const i of[0,1]){const m=P[i],h=ph(m),x=i?W-30-PW:30;sq(x,m.y-h/2,PW,h,m.freeze>0?'#9be7ff':'#fff');if(m.shield)sq(i?W-6:2,6,4,H-12,'#fff')}
+  if(state!=='ready'&&b.x!=null&&!(b.wait>0&&(b.wait>>3)%2))sq(b.x-BR,b.y-BR,BR*2,BR*2,'#fff');
+  for(const p of pops){text(p.x,p.y-(1-p.t/45)*20,p.txt,14,'#fff');if(!paused)p.t--}
+  pops=pops.filter(p=>p.t>0);
 }
 function draw(){
   const r=wrap.getBoundingClientRect();
   ctx.save();ctx.clearRect(0,0,r.width,r.height);
   if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);if(!paused)shake--}
+  if(retro){drawRetro();ctx.restore();return}
   for(let y=10;y<H;y+=30)rect(W/2-2,y,4,16,'rgba(255,255,255,.16)');
   {
     text(W*.3,H/2,score[0],96,'rgba(53,208,255,.22)');
     text(W*.7,H/2,score[1],96,'rgba(255,106,43,.22)');
-    text(W*.3,H/2+62,two?HERO[0].n:'JIJ · '+HERO[0].n,18,'rgba(255,255,255,.45)');
+    text(W*.3,H/2+62,two?HERO[0].n:'YOU · '+HERO[0].n,18,'rgba(255,255,255,.45)');
     text(W*.7,H/2+62,two?HERO[1].n:'CPU · '+HERO[1].n,18,'rgba(255,255,255,.45)');
   }
   if(obs){rect(obs.x,obs.y,obs.w,obs.h,'#d66bff',1);for(let y=obs.y+12;y<obs.y+obs.h-6;y+=16)rect(obs.x+7,y,obs.w-14,5,'rgba(255,255,255,.55)')}
@@ -195,20 +223,43 @@ function draw(){
   ctx.restore();
 }
 function loop(){if(state==='play'&&!paused)step();draw();requestAnimationFrame(loop)}
-// berichten
+// messages
 function el(t,s){const e=document.createElement(t);if(s!=null)e.textContent=s;return e}
 function intro(){
   msg.innerHTML='';
   const ul=el('ul');
   for(const k in ITEMS){const li=el('li'),d=el('i');d.style.background=ITEMS[k].c;li.append(d,ITEMS[k].d);ul.append(li)}
-  const wl=el('li'),wd=el('i');wd.style.background='#d66bff';wd.style.borderRadius='3px';wl.append(wd,'Krachtveld-muur');ul.append(wl);
-  msg.append(el('b','Tik om te starten'),el('span',two?'Elke speler sleept op zijn eigen helft':'Sleep met je vinger of gebruik ↑ ↓'));
+  const wl=el('li'),wd=el('i');wd.style.background='#d66bff';wd.style.borderRadius='3px';wl.append(wd,'Force field wall');ul.append(wl);
+  msg.append(el('b','New game'),el('span',two?'Each player drags on their own half':'Drag with your finger or use ↑ ↓'));
   if(fx)msg.append(ul);
-  msg.append(el('small',(fx?'Raak een bonus met de bal · ':'')+'eerste tot 7 wint'));
+  msg.append(el('small',(fx?'Hit a bonus with the ball · ':'')+'first to 7 wins'));
+  const rows=stdRows();
+  rows.push(['Effects',[['Off',!fx,()=>setFx(false)],['On',fx,()=>setFx(true)]]]);
+  rows.push(['Look',[['Comic',!retro,()=>setLook('comic')],['Retro',retro,()=>setLook('retro')]]]);
+  choices(rows,()=>{if(state==='ready')start()});
   msg.style.display='flex';
 }
-function endMsg(w){msg.innerHTML='';msg.append(el('b',(two?HERO[w].n:w?'MAGMA (CPU)':'JIJ')+' WINT!'),el('span',score[0]+' – '+score[1]),el('small','Tik voor een revanche'));msg.style.display='flex'}
-// invoer
+// start card: pick the options before each game
+function choices(rows,go){
+  const card=msg.querySelector('div')||msg,box=document.createElement('div');box.className='opts';
+  for(const[label,items]of rows){
+    const row=document.createElement('p');row.className='row';const l=document.createElement('em');l.textContent=label;row.append(l);
+    items.forEach(([t,on,fn])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();intro()};row.append(b)});
+    box.append(row);
+  }
+  const g=document.createElement('button');g.className='go';g.textContent='Start ▶';g.onclick=go;box.append(g);
+  box.addEventListener('pointerdown',e=>e.stopPropagation());
+  card.append(box);
+}
+const LVN=['Easy','Normal','Hard'];
+function stdRows(){
+  const r=[['Players',[['1 player',!two,()=>{if(two)mb.click()}],['2 players',two,()=>{if(!two)mb.click()}]]]];
+  if(!two)r.push(['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]);
+  return r;
+}
+
+function endMsg(w){msg.innerHTML='';msg.append(el('b',(two?HERO[w].n:w?'MAGMA (CPU)':'YOU')+(w||two?' WINS!':' WIN!')),el('span',score[0]+' – '+score[1]),el('small','Tap for a rematch'));msg.style.display='flex'}
+// input
 function toLogical(e){
   const r=wrap.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top;
   return portrait?{x:W-(cy-oy)/scale,y:(cx-ox)/scale}:{x:(cx-ox)/scale,y:(cy-oy)/scale};
@@ -236,16 +287,17 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{if(held[e.code]){keys[held[e.code]]=false;delete held[e.code]}});
 const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
-function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Verder':'Pauze';if(paused){msg.innerHTML='';msg.append(el('b','Pauze'),el('small','Tik om verder te gaan'));msg.style.display='flex'}else msg.style.display='none'}
+function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Resume':'Pause';if(paused){msg.innerHTML='';msg.append(el('b','Pause'),el('small','Tap to continue'));msg.style.display='flex'}else msg.style.display='none'}
 pb.onclick=togglePause;
-sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Geluid':'Stil'};
+sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
-function reset(){state='ready';paused=false;pb.textContent='Pauze';score=[0,0];fresh();items=[];obs=null;pops=[];keys={};held={};tg=[null,null];intro()}
-mb.onclick=()=>{two=!two;mb.textContent=two?'2 spelers':'1 speler';lb.style.display=two?'none':'';reset()};
-const fb=document.getElementById('fx');
-function setFx(c){fx=c;fb.setAttribute('aria-checked',c);fb.lastChild.textContent=c?'Effecten aan':'Effecten uit';try{localStorage.setItem('pongFx',c?'1':'')}catch(e){}reset()}
-fb.onclick=()=>setFx(!fx);
-try{if(localStorage.getItem('pongFx'))setFx(true)}catch(e){}
+function reset(){state='ready';paused=false;pb.textContent='Pause';score=[0,0];fresh();items=[];obs=null;pops=[];keys={};held={};tg=[null,null];intro()}
+mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';lb.style.display=two?'none':'';reset()};
+// effects and look are chosen on the start card (remembered)
+function setFx(c){fx=c;try{localStorage.setItem('pongFx',c?'1':'')}catch(e){}reset()}
+try{if(localStorage.getItem('pongFx'))fx=true}catch(e){}
+function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);FONT=retro?'"Press Start 2P",monospace':'Bangers,Impact,sans-serif';try{localStorage.setItem('pong-look',v)}catch(e){}}
+setLook(localStorage.getItem('pong-look')||'comic');
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 resize();intro();loop();
 }

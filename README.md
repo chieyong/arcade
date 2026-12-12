@@ -1,12 +1,12 @@
-# Arcadekast
+# Arcade Cabinet
 
-Klassieke spelletjes voor de telefoon, voor 1 speler tegen de computer of 2 spelers op één scherm.
+Classic games for the phone, for 1 player against the computer or 2 players on one screen.
 
-- **Pong** – in heldenstijl met bonussen, of klassiek
-- **Airhockey** – slagstok en puck
-- **Slangenduel** – twee slangen in één veld, met lichtspoor- en solostand
-- **Doolhofjacht** – eet de lichtjes in een neondoolhof en ontwijk de Schimmen
-- **Sterrenwacht** – ruimteshooter: hou de golven tegen, solo of om de beurt
+- **Pong** – comic heroes with optional effects, or a black-and-white retro look
+- **Air Hockey** – mallet and puck
+- **Viper Clash** – two snakes in one field, with trail and solo modes, modern or retro look
+- **Shadow Maze** – eat the lights in a neon maze, dodge the Shades, use the side tunnels
+- **Star Sentry** – space shooter: hold back the waves, solo or taking turns
 
 ## Lokaal draaien
 
