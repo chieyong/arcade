@@ -6,7 +6,7 @@ Elk spel speel je tegen de computer of met twee spelers op hetzelfde scherm.
 ## Structuur
 
 - `index.html` – startmenu met een kaart per spel (lijst `games` in het script).
-- `pong.html`, `airhockey.html`, `slangen.html` – elk spel is één zelfstandig HTML-bestand (HTML, CSS en JS samen), zonder build-stap.
+- `pong.html`, `airhockey.html`, `slangen.html`, `doolhof.html`, `sterren.html` – elk spel is één zelfstandig HTML-bestand (HTML, CSS en JS samen), zonder build-stap.
 - `manifest.webmanifest`, `sw.js`, `icons/` – installeerbaar op het beginscherm en offline speelbaar.
 - Hosting: statische site (Netlify), geen build-commando, publish directory = root.
 
@@ -36,7 +36,9 @@ Twee vingers tegelijk (2 spelers) moet op een echte telefoon worden getest.
 
 ## Ideeën voor volgende spellen
 
-Breakout, Vier op een rij, Tanks (doolhof met kaatsende kogels), Reactiespel, een ruimteshooter die vooruit scrollt.
+Breakout, Vier op een rij, Tanks (doolhof met kaatsende kogels), Reactiespel, een ruimteshooter die vooruit scrollt (Sterrenwacht is een vaste shooter).
+
+Sterrenwacht speel je met 2 spelers om de beurt (één schip past niet op twee helften).
 
 ## Open punten
 

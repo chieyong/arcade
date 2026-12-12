@@ -5,6 +5,8 @@ Klassieke spelletjes voor de telefoon, voor 1 speler tegen de computer of 2 spel
 - **Pong** – in heldenstijl met bonussen, of klassiek
 - **Airhockey** – slagstok en puck
 - **Slangenduel** – twee slangen in één veld, met lichtspoor- en solostand
+- **Doolhofjacht** – eet de lichtjes in een neondoolhof en ontwijk de Schimmen
+- **Sterrenwacht** – ruimteshooter: hou de golven tegen, solo of om de beurt
 
 ## Lokaal draaien
 
