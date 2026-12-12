@@ -6,6 +6,7 @@ Klassieke spelletjes voor de telefoon, voor 1 speler tegen de computer of 2 spel
 - **Airhockey** – slagstok en puck
 - **Lichtspoor** – ontwijk de lichtsporen
 - **Slangenduel** – twee slangen in één veld, of solo
+- **Doolhofjacht** – eet de lichtjes in een neondoolhof en ontwijk de Schimmen
 
 ## Lokaal draaien
 
