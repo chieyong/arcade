@@ -332,6 +332,25 @@ sls.forEach(el=>{
 function syncSliders(){sls.forEach((el,i)=>{const sh=ships[i],f=sh?(sh.x-5)/90:.5;el.firstChild.style.transform='translateX('+f*(el.clientWidth-56)+'px)'})}
 function layoutCtl(){const c=document.getElementById('ctl');sls[1].hidden=!two;c.className='ctl'+(two?' duo':ctlMode==='wide'?'':' '+ctlMode);sls[0].classList.toggle('wide',!two&&ctlMode==='wide')}
 
+const keys=new Set(),has=(...c)=>c.some(k=>keys.has(k))?1:0;
+// one player: arrows or A/D; two players: Green arrows, Pink A/D
+const kd=()=>{keyDir=two?[has('ArrowRight')-has('ArrowLeft'),has('KeyD')-has('KeyA')]:[has('ArrowRight','KeyD')-has('ArrowLeft','KeyA'),0]};
+addEventListener('keydown',e=>{
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(state==='play')togglePause();else if(state!=='between')start();return}
+  if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code)){e.preventDefault();keys.add(e.code);kd()}
+});
+addEventListener('keyup',e=>{keys.delete(e.code);kd()});
+const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
+function reset(){state='ready';paused=false;pb.textContent='Pause';ships=[];foes=[];shots=[];bombs=[];drops=[];wave=1;newWave();form.y=form.enter;banner=0;layoutCtl();intro()}
+function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
+pb.onclick=togglePause;
+sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
+lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
+mb.onclick=()=>{two=!two;mb.textContent=two?'2 players':'1 player';reset()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+setLook(localStorage.getItem('look-sterren')||'retro');
+resize();reset();requestAnimationFrame(loop);
+}
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
