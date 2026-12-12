@@ -126,7 +126,7 @@ function update(dt){
     sh.safe=Math.max(0,sh.safe-dt);sh.double=Math.max(0,sh.double-dt);
     // digital like an arcade stick: any push past a tiny dead zone is full speed at once
     const j=keyDir[sh.i]||joyX[sh.i],v=Math.abs(j)>.12?Math.sign(j):0;
-    sh.x=Math.max(5,Math.min(95,sh.x+v*115*dt));
+    sh.x=Math.max(5,Math.min(95,sh.x+v*65*dt));
     if((sh.fireT-=dt)<=0&&banner<1.2){
       sh.fireT=.3;
       if(sh.double>0)shots.push({x:sh.x-2.5,y:sh.y-4,o:sh.i},{x:sh.x+2.5,y:sh.y-4,o:sh.i});else shots.push({x:sh.x,y:sh.y-5,o:sh.i});
