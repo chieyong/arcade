@@ -47,4 +47,5 @@ Star Sentry speel je met 2 spelers tegelijk: twee schepen onderaan.
 ## Open punten
 
 - Besturing met twee vingers tegelijk is nog niet op een echte telefoon getest.
+- Pong en Air Hockey: tot 5 punten; beide hebben een optie Effects (standaard uit). Viper Clash: keuze Speed (Slow standaard).
 - Pong: knoppen passen met Bangers op één regel (gecontroleerd op 360px).
