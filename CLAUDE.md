@@ -23,6 +23,7 @@ Elk spel speel je tegen de computer of met twee spelers op hetzelfde scherm.
 - **Compact:** knoppen en extra's buiten het speelveld zo klein mogelijk, zodat het speelveld groot blijft.
 - **Spelverloop:** tik om te starten, eerst tot N punten of rondes wint, tik voor een revanche. Pauzeert automatisch als de app naar de achtergrond gaat.
 - Exit-icoon (deur met pijl) linksboven terug naar `index.html`.
+- **Full screen:** knop ⛶ rechtsboven (naast ◐), `arcadeFs()`: verbergt titel, knoppenbalk en icoontjes; alleen speelveld + besturing blijven. Gebruikt de Fullscreen API waar die bestaat (Android), anders alleen CSS (iPhone). Terug via het knopje links midden, Esc of toets F.
 - Geluid via WebAudio (korte piepjes), pas na de eerste tik.
 - Respecteer `prefers-reduced-motion`.
 - Alleen Google Fonts als externe bron; geen libraries.
