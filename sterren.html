@@ -80,6 +80,7 @@ arcadeTheme();
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
 <div class="ctl" id="ctl"><div class="sl" data-p="0" style="--c:var(--p1)" aria-label="Slider Green"><div class="knob"></div></div><div class="sl" data-p="1" style="--c:var(--p2)" aria-label="Slider Pink" hidden><div class="knob"></div></div></div>
 <div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
+<script src="net.js"></script>
 <script>
 {
 // field is 100 units wide; height follows the screen
@@ -102,6 +103,7 @@ function resize(){
 }
 new ResizeObserver(()=>{resize();draw()}).observe(wrap);
 function beep(f,t=.05,type='square',v=.04,f2){
+  NET.rec(arguments);
   if(!sound)return;
   try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;if(f2)o.frequency.exponentialRampToValueAtTime(f2,ac.currentTime+t);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}
 }
@@ -286,12 +288,14 @@ function draw(){
 }
 function loop(t){
   const dt=Math.min(.05,(t-(last||t))/1000);last=t;
-  if(state==='play'&&!paused)update(dt);else if(!paused)clock+=dt;
+  if(state==='play'&&!paused)(NET.guest()?guestStep:update)(dt);else if(!paused)clock+=dt;
+  NET.tick();
   draw();syncSliders();requestAnimationFrame(loop);
 }
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
 function intro(){
+  if(NET.online)return NET.card();
   show('New game',two?'Both ships at once: Green uses the left slider, Pink the right one. Most points wins.':'Slide your finger along the bar, the ship follows. You fire automatically.','Stop the waves before they reach the ground · blue orb = double shot · record '+best);
   const rows=stdRows();if(!two)rows.push(['Control',[['Wide',ctlMode==='wide',()=>setCtl('wide')],['Left',ctlMode==='left',()=>setCtl('left')],['Right',ctlMode==='right',()=>setCtl('right')]]]);rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);
   choices(rows,()=>{if(state==='ready')start()});
@@ -313,13 +317,15 @@ function choices(rows,go){
 }
 const LVN=['Easy','Normal','Hard'];
 function stdRows(){
-  const r=[['Players',[['1 player',!two,()=>{if(two)mb.click()}],['2 players',two,()=>{if(!two)mb.click()}]]]];
+  const r=[['Players',[['1',!two&&!NET.online,()=>{NET.set(false);if(two)mb.click()}],['2',two&&!NET.online,()=>{NET.set(false);if(!two)mb.click()}],['Online',NET.online,()=>NET.set(true)]]]];
   if(!two)r.push(['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]);
   return r;
 }
 // a tap outside of play starts or unpauses; returns true if it did
 function tapAction(){
   if(ac&&ac.state==='suspended')ac.resume();
+  if(NET.guest()){if(state!=='play'||paused){NET.go();return true}return false}
+  if(NET.online&&!NET.peer)return true;
   if(state==='ready'||state==='over'){start();return true}
   if(paused){togglePause();return true}
   return state!=='play';
@@ -328,37 +334,61 @@ wrap.addEventListener('pointerdown',()=>tapAction());
 // sliders below the field: finger position = ship position, like the paddle in Pong
 const sls=[...document.querySelectorAll('.sl')];
 sls.forEach(el=>{
-  const i=+el.dataset.p;let id=null;
-  const set=e=>{const r=el.getBoundingClientRect();slT[i]=5+90*Math.max(0,Math.min(1,(e.clientX-r.left-27)/(r.width-54)))};
+  const i0=+el.dataset.p;let id=null,i=i0;
+  const set=e=>{const r=el.getBoundingClientRect();i=NET.online?(NET.guest()?1:0):i0;slT[i]=5+90*Math.max(0,Math.min(1,(e.clientX-r.left-27)/(r.width-54)))};
   el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(tapAction())return;id=e.pointerId;el.setPointerCapture(id);set(e)});
   el.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
   const up=e=>{if(e.pointerId!==id)return;id=null;slT[i]=null};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
 });
 // knobs show where the ships are
-function syncSliders(){sls.forEach((el,i)=>{const sh=ships[i],f=sh?(sh.x-5)/90:.5;el.firstChild.style.transform='translateX('+f*(el.clientWidth-56)+'px)'})}
-function layoutCtl(){const c=document.getElementById('ctl');sls[1].hidden=!two;c.className='ctl'+(two?' duo':ctlMode==='wide'?'':' '+ctlMode);sls[0].classList.toggle('wide',!two&&ctlMode==='wide')}
+function syncSliders(){sls.forEach((el,i)=>{const sh=ships[NET.guest()&&!i?1:i],f=sh?(sh.x-5)/90:.5;el.firstChild.style.transform='translateX('+f*(el.clientWidth-56)+'px)'})}
+function layoutCtl(){const c=document.getElementById('ctl'),on=NET.online;sls[1].hidden=!two||on;c.className='ctl'+(on?'':two?' duo':ctlMode==='wide'?'':' '+ctlMode);sls[0].classList.toggle('wide',on||!two&&ctlMode==='wide');sls[0].style.setProperty('--c',NET.guest()?'var(--p2)':'var(--p1)');mb.textContent=on?'Online':two?'2 players':'1 player';lb.style.display=two||on?'none':''}
 
 const keys=new Set(),has=(...c)=>c.some(k=>keys.has(k))?1:0;
 // one player: arrows or A/D; two players: Green arrows, Pink A/D
-const kd=()=>{keyDir=two?[has('ArrowRight')-has('ArrowLeft'),has('KeyD')-has('KeyA')]:[has('ArrowRight','KeyD')-has('ArrowLeft','KeyA'),0]};
+const kd=()=>{keyDir=NET.online?(NET.guest()?[0,has('ArrowRight','KeyD')-has('ArrowLeft','KeyA')]:[has('ArrowRight','KeyD')-has('ArrowLeft','KeyA'),0]):two?[has('ArrowRight')-has('ArrowLeft'),has('KeyD')-has('KeyA')]:[has('ArrowRight','KeyD')-has('ArrowLeft','KeyA'),0]};
 addEventListener('keydown',e=>{
-  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(state==='play')togglePause();else if(state!=='between')start();return}
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(state==='play')togglePause();else tapAction();return}
   if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code)){e.preventDefault();keys.add(e.code);kd()}
 });
 addEventListener('keyup',e=>{keys.delete(e.code);kd()});
 const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
 function reset(){state='ready';paused=false;pb.textContent='Pause';ships=[];foes=[];shots=[];bombs=[];drops=[];wave=1;newWave();form.y=form.enter;banner=0;layoutCtl();intro()}
-function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
+function togglePause(){if(state!=='play')return;if(NET.guest()){NET.pz();return}paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
 pb.onclick=togglePause;
 sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
-mb.onclick=()=>{two=!two;try{localStorage.setItem('arcade-two',two?'1':'')}catch(e){}mb.textContent=two?'2 players':'1 player';reset()};
+mb.onclick=()=>{if(NET.online){NET.set(false);reset();return}two=!two;try{localStorage.setItem('arcade-two',two?'1':'')}catch(e){}mb.textContent=two?'2 players':'1 player';reset()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+// ---------- online: the guest is Pink, both ships at the bottom; the guest's screen may be taller or shorter, so heights are scaled ----------
+const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;let hk=1;
+const NET=ArcadeNet.play({game:'sterren',name:NAME,canvas:cv,flip:false,msg,show,choices,rows:stdRows,
+  tap:tapAction,pause:f=>{if(f&&paused)return;togglePause()},playing:()=>state==='play',
+  setTwo:()=>{if(!two)mb.click()},reset,layout:layoutCtl,
+  snap:()=>({st:state,pa:paused,wv:wave,h:r1(H),bn:r2(banner),
+    s:ships.map(q=>[r1(q.x),q.score,q.lives,r2(q.dead),r2(q.safe),r2(q.double),q.out?1:0]),
+    f:foes.map(q=>[q.k,q.hp,r1(q.x),r1(q.y),q.hit>0?1:0]),
+    sh:shots.map(q=>[r1(q.x),r1(q.y),q.o]),b:bombs.map(q=>[r1(q.x),r1(q.y),r1(q.v),KIND.findIndex(k=>k.c===q.c)]),d:drops.map(q=>[r1(q.x),r1(q.y)])}),
+  apply:v=>{state=v.st;paused=!!v.pa;pb.textContent=paused?'Resume':'Pause';wave=v.wv;banner=v.bn;hk=H/v.h;
+    ships=(v.s||[]).map((q,i)=>{const o=ships[i]||{i};if(o.dead<=0&&q[3]>0&&!o.out)boom(o.x,o.y,COL[i],30);
+      return Object.assign(o,{i,x:i===1&&slT[1]!=null&&o.x!=null?o.x:q[0],y:H-9,score:q[1],lives:q[2],dead:q[3],safe:q[4],double:q[5],out:!!q[6]})});
+    const old=foes;foes=(v.f||[]).map((q,i)=>{if(old[i]&&old[i].hp>0&&q[1]<=0)boom(old[i].x,old[i].y,KIND[q[0]].c);return{k:q[0],hp:q[1],x:q[2],y:q[3]*hk,hit:q[4]?.1:0,c:0,r:0}});
+    shots=(v.sh||[]).map(q=>({x:q[0],y:q[1]*hk,o:q[2]}));bombs=(v.b||[]).map(q=>({x:q[0],y:q[1]*hk,v:q[2],c:(KIND[q[3]]||KIND[0]).c}));drops=(v.d||[]).map(q=>({x:q[0],y:q[1]*hk}))},
+  input:()=>ships[1]?r1(ships[1].x):null,onInput:v=>{if(v!=null)slT[1]=v},onEv:()=>{},beep});
+// guest: shots, bombs and sparks keep moving between updates; the own ship follows the finger straight away
+function guestStep(dt){
+  clock+=dt;if(banner>0)banner-=dt;
+  const sh=ships[1];if(sh&&!sh.out&&sh.dead<=0){if(keyDir[1])sh.x+=keyDir[1]*60*dt;else if(slT[1]!=null)sh.x+=(slT[1]-sh.x)*Math.min(1,dt*30);sh.x=Math.max(5,Math.min(95,sh.x))}
+  shots.forEach(s=>s.y-=130*hk*dt);bombs.forEach(b=>b.y+=b.v*hk*dt);drops.forEach(d=>d.y+=22*hk*dt);
+  parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt});parts=parts.filter(p=>p.t>0);
+}
 setLook(localStorage.getItem('arcade-look')||localStorage.getItem('look-sterren')||'retro');
 resize();reset();requestAnimationFrame(loop);
 // number of players is shared by all games (localStorage arcade-two)
 try{if(localStorage.getItem('arcade-two')&&!two)mb.click()}catch(e){}
+NET.auto();
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>

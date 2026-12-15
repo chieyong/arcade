@@ -92,6 +92,7 @@ h1{margin-top:2px!important;margin-bottom:6px!important;font-size:clamp(20px,6vw
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
 <div class="pad" data-p="0" style="--c:var(--p1)" aria-label="Controls player 1"><button data-d="l" aria-label="Turn left">◀</button><button data-d="r" aria-label="Turn right">▶</button></div>
 <div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
+<script src="net.js"></script>
 <script>
 {
 const C=20,R=32,WIN=5,GROW=3;
@@ -102,7 +103,7 @@ const LV=[['Easy',150,15,.08],['Normal',115,80,.02],['Hard',90,300,0]];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
 let solo=false,trail=false,two=false,lv=1,sound=true,state='ready',paused=false,cs=10,ox=0,oy=0,dpr=1;
-let S=null,food=[],score=[0,0],eaten=0,acc=0,last=0,booms=[],ac=null,step=115;
+let tickN=0,S=null,food=[],score=[0,0],eaten=0,acc=0,last=0,booms=[],ac=null,step=115;
 let best=+(localStorage.getItem('slangen-best')||0);
 // snake speed (ms per step), separate from the CPU level; chosen on the start card and remembered
 const SPD=[['Slow',175],['Normal',135],['Fast',100]];
@@ -116,6 +117,7 @@ function resize(){
 }
 new ResizeObserver(()=>{resize();draw()}).observe(wrap);
 function beep(f,t=.05,type='square',v=.05){
+  NET.rec(arguments);
   if(!sound)return;
   try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}
 }
@@ -157,6 +159,7 @@ function cpu(s){
   s.dx=bestO[0];s.dy=bestO[1];
 }
 function tick(){
+  tickN++;
   S.forEach((s,i)=>{
     if(i===1&&!two){cpu(s);return}
     const t=s.q.shift();if(t){s.dx=t[0];s.dy=t[1]}
@@ -274,8 +277,8 @@ function draw(){
 }
 function loop(t){
   const dt=Math.min(100,t-(last||t));last=t;
-  if(state==='play'&&!paused){acc+=dt;while(acc>=step&&state==='play'){acc-=step;tick()}}
-  draw();requestAnimationFrame(loop);
+  if(state==='play'&&!paused){acc+=dt;if(!NET.guest())while(acc>=step&&state==='play'){acc-=step;tick()}}
+  NET.tick();draw();requestAnimationFrame(loop);
 }
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
@@ -286,7 +289,7 @@ pads.forEach(pad=>{
   pad.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{
     e.preventDefault();e.stopPropagation();
     if(tapAction())return;
-    turn(i,b.dataset.d==='l');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),120);
+    turn(NET.online?(NET.guest()?1:0):i,b.dataset.d==='l');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),120);
     if(navigator.vibrate)navigator.vibrate(8);
   }));
 });
@@ -302,6 +305,7 @@ setLook(localStorage.getItem('arcade-look')||localStorage.getItem('look-slangen'
 function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
 function pickMode(v){document.querySelector('#style [data-s="'+v+'"]').click()}
 function intro(){
+  if(NET.online)return NET.card();
   const how=two?'Each player steers with their own ◀ ▶ (turn left / right).':'Steer with ◀ ▶ (turn left / right) or swipe.';
   if(solo)show('New game',how,'Eat orbs and grow · record '+best);
   else if(trail)show('New game',how,'Your trail stays · whoever crashes loses · first to 5 rounds wins');
@@ -326,22 +330,25 @@ function choices(rows,go){
 }
 const LVN=['Easy','Normal','Hard'];
 function stdRows(){
-  const r=[['Players',[['1 player',!two,()=>{if(two)mb.click()}],['2 players',two,()=>{if(!two)mb.click()}]]]];
+  const r=[['Players',[['1',!two&&!NET.online,()=>{NET.set(false);if(two)mb.click()}],['2',two&&!NET.online,()=>{NET.set(false);if(!two)mb.click()}],['Online',NET.online,()=>{if(solo)pickMode('0');NET.set(true)}]]]];
   if(!two)r.push(['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]);
   return r;
 }
 // queue a direction, ignoring a full reversal
 function steer(i,dx,dy){
+  if(NET.guest()){NET.ev(['s',dx,dy]);return}
   const s=S&&S[i];if(!s||!s.alive||s.q.length>=3)return;
   const[lx,ly]=s.q.length?s.q[s.q.length-1]:[s.dx,s.dy];
   if((dx===-lx&&dy===-ly)||(dx===lx&&dy===ly))return;
   s.q.push([dx,dy]);
 }
-function turn(i,left){const s=S&&S[i];if(!s)return;const [lx,ly]=s.q.length?s.q[s.q.length-1]:[s.dx,s.dy];left?steer(i,ly,-lx):steer(i,-ly,lx)}
+function turn(i,left){if(NET.guest()){NET.ev(['t',left?1:0]);return}const s=S&&S[i];if(!s)return;const [lx,ly]=s.q.length?s.q[s.q.length-1]:[s.dx,s.dy];left?steer(i,ly,-lx):steer(i,-ly,lx)}
 // touch: swipe = direction, short tap = turn left/right (from your own side)
 const touches=new Map();
 // a tap outside of play starts, continues or unpauses; returns true if it did
 function tapAction(){
+  if(NET.guest()){if(state!=='play'||paused){NET.go();return true}return false}
+  if(NET.online&&!NET.peer)return true;
   if(state==='ready'||state==='over'){start();return true}
   if(state==='round'){newRound();return true}
   if(paused){togglePause();return true}
@@ -350,7 +357,7 @@ function tapAction(){
 wrap.addEventListener('pointerdown',e=>{
   if(e.target.closest('.pad')||tapAction())return;
   const r=wrap.getBoundingClientRect(),y=e.clientY-r.top-oy;
-  touches.set(e.pointerId,{x:e.clientX,y:e.clientY,i:two&&!solo&&y<R*cs/2?1:0,used:false});
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY,i:NET.online?(NET.guest()?1:0):two&&!solo&&y<R*cs/2?1:0,used:false});
 });
 wrap.addEventListener('pointermove',e=>{
   const t=touches.get(e.pointerId);if(!t||t.used||state!=='play')return;
@@ -363,30 +370,44 @@ function up(e){
   const t=touches.get(e.pointerId);touches.delete(e.pointerId);
   if(!t||t.used||state!=='play'||paused||e.type==='pointercancel')return;
   const r=wrap.getBoundingClientRect(),left=e.clientX-r.left-ox<C*cs/2;
-  turn(t.i,t.i?!left:left);
+  turn(t.i,t.i&&!NET.guest()?!left:left);
 }
 wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);
 const K={ArrowUp:[0,0,-1],ArrowDown:[0,0,1],ArrowLeft:[0,-1,0],ArrowRight:[0,1,0],KeyW:[1,0,-1],KeyS:[1,0,1],KeyA:[1,-1,0],KeyD:[1,1,0]};
 addEventListener('keydown',e=>{
-  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();state==='play'?togglePause():state==='round'?newRound():state!=='between'&&start();return}
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();state==='play'?togglePause():tapAction();return}
   const k=K[e.code];if(!k||state!=='play'||paused)return;e.preventDefault();
-  steer(two&&!solo?k[0]:0,k[1],k[2]);
+  if(NET.guest())steer(1,-k[1],-k[2]);else steer(two&&!solo&&!NET.online?k[0]:0,k[1],k[2]);
 });
 const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
 function reset(){state='ready';paused=false;pb.textContent='Pause';score=[0,0];S=null;food=[];eaten=0;intro()}
-function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
-function layout(){document.querySelector('.pad[data-p="1"]').hidden=!(two&&!solo);mb.style.display=solo?'none':'';lb.style.display=two&&!solo?'none':''}
+function togglePause(){if(state!=='play')return;if(NET.guest()){NET.pz();return}paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
+function layout(){pads[0].style.setProperty('--c',NET.guest()?'var(--p2)':'var(--p1)');document.querySelector('.pad[data-p="1"]').hidden=!(two&&!solo)||NET.online;mb.style.display=solo?'none':'';lb.style.display=two&&!solo||NET.online?'none':'';mb.textContent=NET.online?'Online':two?'2 players':'1 player'}
 pb.onclick=togglePause;
 sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0];};
-mb.onclick=()=>{two=!two;try{localStorage.setItem('arcade-two',two?'1':'')}catch(e){}mb.textContent=two?'2 players':'1 player';layout();reset()};
+mb.onclick=()=>{if(NET.online){NET.set(false);reset();return}two=!two;try{localStorage.setItem('arcade-two',two?'1':'')}catch(e){}mb.textContent=two?'2 players':'1 player';layout();reset()};
 document.querySelectorAll('#style button').forEach(b=>b.onclick=()=>{
   solo=b.dataset.s==='1';trail=b.dataset.s==='2';document.querySelectorAll('#style button').forEach(x=>x.setAttribute('aria-pressed',x===b));layout();reset();
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+// ---------- online: the guest is Pink (player 2), sees the field turned around and sends its turns ----------
+const NET=ArcadeNet.play({game:'slangen',name:NAME,canvas:cv,flip:true,msg,show,choices,rows:()=>[...stdRows(),['Mode',[['Duel',!trail,()=>pickMode('0')],['Trail',trail,()=>pickMode('2')]]]],
+  tap:tapAction,pause:f=>{if(f&&paused)return;togglePause()},playing:()=>state==='play',
+  setTwo:()=>{if(solo)pickMode('0');if(!two)mb.click()},reset,layout,
+  snap:()=>({st:state,pa:paused,sc:score,tr:trail,stp:step,n:tickN,f:food,s:S?S.map(q=>({b:q.b.flat(),t:(q.pb||q.b).at(-1),d:[q.dx,q.dy],a:q.alive?1:0})):0}),
+  apply:v=>{state=v.st;paused=!!v.pa;pb.textContent=paused?'Resume':'Pause';score=v.sc||[0,0];solo=false;trail=!!v.tr;step=v.stp;food=v.f||[];
+    if(v.n!==tickN){tickN=v.n;acc=0}
+    if(!v.s){S=null;return}
+    const old=S;S=v.s.map((q,i)=>{const b=[];for(let k=0;k<q.b.length;k+=2)b.push([q.b[k],q.b[k+1]]);const pb=b.slice(1);pb.push(q.t);
+      if(old&&old[i]&&old[i].alive&&!q.a)booms.push({x:b[0][0],y:b[0][1],c:COL[i],t:40});
+      return{b,pb,dx:q.d[0],dy:q.d[1],q:[],g:0,alive:!!q.a}})},
+  onEv:e=>{if(e[0]==='t')turn(1,!!e[1]);else steer(1,e[1],e[2])},beep});
 resize();intro();requestAnimationFrame(loop);
 // number of players is shared by all games (localStorage arcade-two)
 try{if(localStorage.getItem('arcade-two')&&!two)mb.click()}catch(e){}
+NET.auto();
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
