@@ -1,0 +1,29 @@
+# Deploys the site to Firebase Hosting.
+# - Push to main: live site.
+# - Pull request: preview link (posted as a comment on the PR, valid for 7 days).
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT (the JSON key of a Firebase service account).
+name: Deploy to Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Preview deploys need the secret, which PRs from forks do not get.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: ${{ github.event_name == 'push' && 'live' || '' }}
+          expires: 7d

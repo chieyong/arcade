@@ -8,7 +8,7 @@ Elk spel speel je tegen de computer of met twee spelers op hetzelfde scherm.
 - `index.html` – startmenu "Arcade Cabinet" met een kaart per spel (lijst `games` in het script) en een korte intro-animatie bij openen (één keer per bezoek, tik om over te slaan).
 - `pong.html` (Pong), `airhockey.html` (Air Hockey), `slangen.html` (Viper Clash), `doolhof.html` (Shadow Maze), `sterren.html` (Star Sentry) – elk spel is één zelfstandig HTML-bestand (HTML, CSS en JS samen), zonder build-stap.
 - `manifest.webmanifest`, `sw.js`, `icons/` – installeerbaar op het beginscherm en offline speelbaar.
-- Hosting: statische site (Netlify), geen build-commando, publish directory = root.
+- Hosting: Firebase Hosting (`firebase.json`, `.firebaserc`), geen build-stap, public = root. GitHub Actions deployt `main` live en zet bij elke PR een preview-link (secret `FIREBASE_SERVICE_ACCOUNT`).
 
 ## Afspraken voor elk spel
 
