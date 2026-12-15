@@ -1,7 +1,8 @@
 # Deploys the site to Firebase Hosting.
 # - Push to main: live site.
 # - Pull request: preview link (posted as a comment on the PR, valid for 7 days).
-# Needs the repository secret FIREBASE_SERVICE_ACCOUNT (the JSON key of a Firebase service account).
+# Needs a repository secret with a Firebase service account JSON key:
+# FIREBASE_SERVICE_ACCOUNT_ARCADE_CABINET_5F38B (made by `firebase init hosting:github`) or FIREBASE_SERVICE_ACCOUNT.
 name: Deploy to Firebase Hosting
 
 on:
@@ -24,6 +25,7 @@ jobs:
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ARCADE_CABINET_5F38B || secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: ${{ github.event_name == 'push' && 'live' || '' }}
           expires: 7d
+          projectId: arcade-cabinet-5f38b
