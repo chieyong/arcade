@@ -18,7 +18,7 @@ Open daarna de getoonde link. Op een telefoon kun je de app via "Zet op beginsch
 
 ## Online zetten
 
-Firebase Hosting (statische site, geen build-stap). Config in `firebase.json` en `.firebaserc` (project-id).
+Firebase Hosting (statische site, geen build-stap). Config in `firebase.json` en `.firebaserc` (project-id `arcade-cabinet-5f38b`).
 
 - Push naar `main` zet de site live via GitHub Actions (`.github/workflows/firebase-deploy.yml`).
 - Elke pull request krijgt een preview-link als reactie.
