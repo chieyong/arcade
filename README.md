@@ -18,4 +18,10 @@ Open daarna de getoonde link. Op een telefoon kun je de app via "Zet op beginsch
 
 ## Online zetten
 
-Statische site: koppel de repo aan Netlify, zonder build-commando, met de root als publish directory.
+Firebase Hosting (statische site, geen build-stap). Config in `firebase.json` en `.firebaserc` (project-id `arcade-cabinet-5f38b`).
+
+- Push naar `main` zet de site live via GitHub Actions (`.github/workflows/firebase-deploy.yml`).
+- Elke pull request krijgt een preview-link als reactie.
+- Nodig: repository secret `FIREBASE_SERVICE_ACCOUNT` (JSON-sleutel uit Firebase > Projectinstellingen > Serviceaccounts).
+
+Handmatig: `npx firebase-tools deploy --only hosting`.
