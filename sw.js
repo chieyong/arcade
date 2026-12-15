@@ -1,7 +1,7 @@
 // Offline cache: network first, fall back to cache.
 // Bump CACHE when you want to force a clean cache.
-const CACHE = 'arcadekast-v19';
-const FILES = ['./', 'index.html', 'pong.html', 'airhockey.html', 'slangen.html', 'doolhof.html', 'sterren.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'arcadekast-v20';
+const FILES = ['./', 'index.html', 'pong.html', 'airhockey.html', 'slangen.html', 'doolhof.html', 'sterren.html', 'net.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
@@ -15,6 +15,8 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // online play talks to the database directly (live stream, never cached)
+  if (/firebasedatabase\.app|firebaseio\.com/.test(e.request.url) || e.request.headers.get('accept') === 'text/event-stream') return;
   e.respondWith(
     fetch(e.request)
       .then(res => {
