@@ -76,3 +76,123 @@ const ArcadeNet = (() => {
     link(game, code) { return location.origin + location.pathname.replace(/[^/]*$/, '') + game + '.html#join=' + code }
   };
 })();
+
+// Online mode for a game, shared by all games except Pong (which has its own).
+// The host runs the game as "2 players" and sends what it shows; the guest is player 2, sends its input and only draws.
+// c: { game, name:[p1,p2], canvas, flip, msg, show(a,b,c), choices(rows,go), rows(), tap(), pause(), setTwo(), reset(), layout(),
+//      snap(), apply(v), onEv(e), input(), onInput(v), beep(...args), playing() }
+ArcadeNet.play = function (c) {
+  if (!document.getElementById('netCss')) {
+    const st = document.createElement('style'); st.id = 'netCss';
+    st.textContent = '.opts input.code{flex:1;min-width:0;min-height:36px;font:700 18px system-ui,sans-serif;letter-spacing:5px;text-align:center;text-transform:uppercase;border:2px solid currentColor;border-radius:8px;background:rgba(0,0,0,.35);color:inherit;padding:0 4px}';
+    document.head.append(st);
+  }
+  const o = { online: false, role: '', peer: false, err: '', net: null };
+  let seen = { go: 0, pz: 0, e: 0 }, gIn = { go: 0, pz: 0, e: [0] }, lastIn = 0, lastSent = 0, lastKey = '', msgKey = '', sfx = [], sfxN = 0, sfxSeen = 0, lost = false;
+  const el = (t, x) => { const e = document.createElement(t); if (x != null) e.textContent = x; return e };
+  const btn = (t, fn, cls) => { const b = el('button', t); if (cls) b.className = cls; b.onclick = e => { e.stopPropagation(); fn() }; return b };
+  o.guest = () => o.role === 'guest';
+  o.host = () => o.role === 'host';
+  o.set = v => { if (o.online === v) return; if (v) c.setTwo(); o.online = v; if (!v) o.leave(); c.layout && c.layout() };
+  o.leave = txt => {
+    if (o.net) o.net.leave();
+    o.net = null; o.role = ''; o.peer = false; seen = { go: 0, pz: 0, e: 0 }; msgKey = ''; lost = false;
+    c.canvas.style.transform = '';
+    if (/join=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    if (txt !== undefined) { o.err = txt; c.layout && c.layout(); c.reset() }
+  };
+  // the start card while online
+  o.card = () => {
+    if (!o.net) {
+      c.show('Play online', 'Play a friend on their own phone', o.err);
+      c.choices(c.rows(), () => {});
+      const box = c.msg.querySelector('.opts'); box.querySelector('.go').remove();
+      const row = el('p'); row.className = 'row';
+      const inp = el('input'); inp.className = 'code'; inp.placeholder = 'CODE'; inp.maxLength = 4; inp.autocapitalize = 'characters'; inp.autocomplete = 'off'; inp.spellcheck = false;
+      inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') o.join(inp.value) };
+      row.append(inp, btn('Join', () => o.join(inp.value)));
+      box.append(btn('Create game', o.create, 'go'), row);
+      return;
+    }
+    const box = el('div'); box.className = 'opts'; box.addEventListener('pointerdown', e => e.stopPropagation());
+    if (!o.peer) {
+      c.show('Your code: ' + o.net.code, 'Send the link to a friend', 'Waiting for your friend…');
+      const link = ArcadeNet.link(c.game, o.net.code);
+      box.append(btn(navigator.share ? 'Share link' : 'Copy link', () => {
+        if (navigator.share) navigator.share({ title: document.title, text: 'Play ' + document.title + ' with me! Code ' + o.net.code, url: link }).catch(() => {});
+        else { navigator.clipboard && navigator.clipboard.writeText(link); const s = c.msg.querySelector('small'); if (s) s.textContent = 'Link copied · waiting…' }
+      }, 'go'));
+    } else {
+      c.show(o.host() ? 'Friend joined!' : 'Joined ' + o.net.code, 'You are ' + c.name[o.host() ? 0 : 1], o.host() ? 'Your friend plays ' + c.name[1] : 'Wait for the start or tap Start');
+      box.append(btn('Start ▶', o.go, 'go'));
+    }
+    box.append(btn('Leave', () => o.leave('')));
+    (c.msg.querySelector('div') || c.msg).append(box);
+  };
+  o.create = async () => {
+    o.err = '';
+    try { o.net = await ArcadeNet.host(c.game) } catch (e) { o.err = 'Online is not available (' + e.message + ')'; c.reset(); return }
+    o.role = 'host'; c.layout && c.layout(); c.reset();
+    o.net.on('g', v => {
+      if (!o.net) return;
+      if (!v) { if (o.peer) o.leave('Your friend left'); return }
+      lastIn = Date.now();
+      if (!o.peer) { o.peer = true; seen = { go: v.go || 0, pz: v.pz || 0, e: (v.e || [0])[0] }; c.reset() }
+      if (lost) { lost = false; if (c.playing()) c.show('Pause', '', 'Tap to continue'); else c.reset() }
+      if (c.onInput && v.i != null) c.onInput(v.i);
+      const e = v.e || [0], n = e[0] - seen.e;
+      if (n > 0) { e.slice(1).slice(-n).forEach(x => c.onEv(x)); seen.e = e[0] }
+      if ((v.go || 0) !== seen.go) { seen.go = v.go || 0; c.tap() }
+      if ((v.pz || 0) !== seen.pz) { seen.pz = v.pz || 0; c.pause() }
+    });
+  };
+  o.join = async code => {
+    o.err = '';
+    try { o.net = await ArcadeNet.join(c.game, code) } catch (e) { o.err = e.message; c.reset(); return }
+    o.role = 'guest'; o.peer = true; o.gotS = false; gIn = { go: 0, pz: 0, e: [0] }; lastIn = Date.now();
+    if (c.flip) c.canvas.style.transform = 'rotate(180deg)';
+    c.layout && c.layout();
+    o.net.on('s', v => {
+      if (!o.net) return;
+      if (!v) { if (o.gotS) o.leave('Your friend left'); return }
+      o.gotS = true; lastIn = Date.now(); lost = false;
+      c.apply(v.d);
+      (v.f || []).forEach(([n, a]) => { if (n > sfxSeen) { sfxSeen = n; c.beep(...a) } });
+      // messages: the host's text, or our own card while the host shows its start card
+      const k = JSON.stringify(v.m);
+      if (k !== msgKey) { msgKey = k; if (v.m === 1) { c.msg.innerHTML = ''; o.card() } else if (!v.m) c.msg.innerHTML = ''; else c.show(...v.m) }
+    });
+    o.tick(true); c.reset();
+  };
+  // guest: tap = start / next round / resume (the host decides)
+  o.go = () => { if (o.guest()) gIn.go++; else if (o.peer) c.tap() };
+  o.pz = () => { gIn.pz++ };
+  o.ev = e => { const a = gIn.e; a.push(e); a[0]++; if (a.length > 11) a.splice(1, 1) };
+  o.rec = a => { if (o.host() && o.peer) { sfx.push([++sfxN, [...a]]); if (sfx.length > 12) sfx.shift() } };
+  function msgNow() {
+    const m = c.msg;
+    if (!m.textContent.trim()) return 0;
+    if (m.querySelector('.opts')) return 1;
+    return [...m.querySelectorAll('b,span,small')].map(x => x.textContent).slice(0, 3);
+  }
+  o.tick = force => {
+    if (!o.net) return;
+    const now = Date.now();
+    if (o.host() && o.peer) { sfx = sfx.filter(([n]) => n > sfxN - 12); o.net.send('s', { d: c.snap(), m: msgNow(), f: sfx, t: now }) }
+    if (o.guest()) {
+      if (c.input) gIn.i = c.input();
+      const k = JSON.stringify(gIn);
+      if (force || k !== lastKey || now - lastSent > 1000) { lastKey = k; lastSent = now; o.net.send('g', Object.assign({ t: now }, gIn)) }
+    }
+    // no news for 6 s: say so (the host also pauses)
+    if (o.peer && !lost && now - lastIn > 6000 && lastIn) {
+      lost = true; msgKey = '';
+      if (o.host()) c.pause(true);
+      c.show('Connection lost', '', 'Waiting for your friend…');
+    }
+  };
+  addEventListener('pagehide', () => { if (o.net) o.net.leave() });
+  // a shared link (game.html#join=CODE) joins straight away
+  o.auto = () => { const m = location.hash.match(/join=([A-Za-z0-9]{4})/); if (m) { o.set(true); o.join(m[1]) } };
+  return o;
+};

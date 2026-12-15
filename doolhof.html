@@ -77,6 +77,7 @@ arcadeTheme();
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
 <div class="ctl"><div class="joy" data-p="0" style="--c:var(--p1)" aria-label="Joystick Green"><div class="knob"></div></div></div>
 <div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
+<script src="net.js"></script>
 <script>
 {
 // Own maze: left half, mirrored. # wall, . light dot, o sun star
@@ -112,6 +113,7 @@ function resize(){
 }
 new ResizeObserver(()=>{resize();draw()}).observe(wrap);
 function beep(f,t=.05,type='square',v=.04,f2){
+  NET.rec(arguments);
   if(!sound)return;
   try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;if(f2)o.frequency.exponentialRampToValueAtTime(f2,ac.currentTime+t);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}
 }
@@ -332,12 +334,13 @@ function draw(){
 }
 function loop(t){
   const dt=Math.min(.05,(t-(last||t))/1000);last=t;
-  if(state==='play'&&!paused)update(dt);else if(!paused)clock+=dt;
-  draw();requestAnimationFrame(loop);
+  if(state==='play'&&!paused)(NET.guest()?guestStep:update)(dt);else if(!paused)clock+=dt;
+  NET.tick();draw();requestAnimationFrame(loop);
 }
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
 function intro(){
+  if(NET.online)return NET.card();
   if(two)show('New game','Use your own joystick or swipe on your half. Green plays at the bottom, Pink at the top.','Eat the lights · sun star = catch the Shades · most points wins');
   else show('New game','Steer with the joystick, swipe or arrow keys. The side exits take you to the other side.','Eat all the lights and dodge the Shades. A sun star scares them · record '+best);
   const rows=stdRows();rows.push(['Look',[['Modern',!retro,()=>setLook('modern')],['Retro',retro,()=>setLook('retro')]]]);
@@ -358,22 +361,24 @@ function choices(rows,go){
 }
 const LVN=['Easy','Normal','Hard'];
 function stdRows(){
-  const r=[['Players',[['1 player',!two,()=>{if(two)mb.click()}],['2 players',two,()=>{if(!two)mb.click()}]]]];
+  const r=[['Players',[['1',!two&&!NET.online,()=>{NET.set(false);if(two)mb.click()}],['2',two&&!NET.online,()=>{NET.set(false);if(!two)mb.click()}],['Online',NET.online,()=>NET.set(true)]]]];
   if(!two)r.push(['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]);
   return r;
 }
 // score history, shown in the menu under Scores: game, text, value to rank by, date and time
 function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
-function steer(i,dx,dy,alt){const p=P[i];if(p){p.want=[dx,dy];p.alt=alt||null}}
+function steer(i,dx,dy,alt){if(NET.guest()){NET.ev(['s',dx,dy,alt||0]);return}const p=P[i];if(p){p.want=[dx,dy];p.alt=alt||null}}
 // joysticks: push the knob, the strongest direction steers (player 2 sits opposite, so it is mirrored)
 function tapAction(){
   if(ac&&ac.state==='suspended')ac.resume();
+  if(NET.guest()){if(state!=='play'||paused){NET.go();return true}return false}
+  if(NET.online&&!NET.peer)return true;
   if(state==='ready'||state==='over'){start();return true}
   if(state==='level'){nextLevel();return true}
   if(paused){togglePause();return true}
   return state!=='play';
 }
-document.querySelectorAll('.joy').forEach(el=>{const i=+el.dataset.p;joystick(el,(x,y)=>{
+document.querySelectorAll('.joy').forEach(el=>{const i0=+el.dataset.p;joystick(el,(x,y)=>{const i=NET.online?(NET.guest()?1:0):i0;
   const knob=el.querySelector('.knob'),m=el.clientWidth/2-knob.offsetWidth/2;
   if(i){x=-x;y=-y}
   if(Math.hypot(x,y)<.25)return;
@@ -396,12 +401,9 @@ function joystick(el,onMove,onTap){
 }
 const touches=new Map();
 wrap.addEventListener('pointerdown',e=>{
-  if(ac&&ac.state==='suspended')ac.resume();
-  if(state==='ready'||state==='over'){start();return}
-  if(state==='level'){nextLevel();return}
-  if(paused){togglePause();return}
+  if(tapAction())return;
   const r=wrap.getBoundingClientRect();
-  touches.set(e.pointerId,{x:e.clientX,y:e.clientY,i:two&&e.clientY-r.top<r.height/2?1:0});
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY,i:NET.online?(NET.guest()?1:0):two&&e.clientY-r.top<r.height/2?1:0});
 });
 wrap.addEventListener('pointermove',e=>{
   const t=touches.get(e.pointerId);if(!t||state!=='play')return;
@@ -414,22 +416,44 @@ const up=e=>touches.delete(e.pointerId);
 wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);
 const K={ArrowUp:[0,0,-1],ArrowDown:[0,0,1],ArrowLeft:[0,-1,0],ArrowRight:[0,1,0],KeyW:[1,0,-1],KeyS:[1,0,1],KeyA:[1,-1,0],KeyD:[1,1,0]};
 addEventListener('keydown',e=>{
-  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();state==='play'?togglePause():state==='level'?nextLevel():state!=='between'&&start();return}
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();state==='play'?togglePause():tapAction();return}
   const k=K[e.code];if(!k||state!=='play')return;e.preventDefault();
-  steer(two?k[0]:0,k[1],k[2]);
+  if(NET.guest())steer(1,-k[1],-k[2]);else steer(two&&!NET.online?k[0]:0,k[1],k[2]);
 });
 const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
 function reset(){state='ready';paused=false;pb.textContent='Pause';P=[];E=[];level=1;fillDots();intro()}
-function togglePause(){if(state!=='play')return;paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
+function togglePause(){if(state!=='play')return;if(NET.guest()){NET.pz();return}paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
 pb.onclick=togglePause;
 sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0]};
-mb.onclick=()=>{two=!two;try{localStorage.setItem('arcade-two',two?'1':'')}catch(e){}mb.textContent=two?'2 players':'1 player';document.getElementById('ctl1').hidden=!two;reset()};
+mb.onclick=()=>{if(NET.online){NET.set(false);reset();return}two=!two;try{localStorage.setItem('arcade-two',two?'1':'')}catch(e){}mb.textContent=two?'2 players':'1 player';document.getElementById('ctl1').hidden=!two;reset()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+// ---------- online: the guest is Pink (player 2), sees the maze turned around and steers with the joystick below ----------
+const MODES=['hunt','scared','eyes'],r2=v=>Math.round(v*100)/100;
+const NET=ArcadeNet.play({game:'doolhof',name:NAME,canvas:cv,flip:true,msg,show,choices,rows:stdRows,
+  tap:tapAction,pause:f=>{if(f&&paused)return;togglePause()},playing:()=>state==='play',
+  setTwo:()=>{if(!two)mb.click()},reset,
+  layout:()=>{document.getElementById('ctl1').hidden=!two||NET.online;mb.textContent=NET.online?'Online':two?'2 players':'1 player';document.querySelector('.joy[data-p="0"]').style.setProperty('--c',NET.guest()?'var(--p2)':'var(--p1)')},
+  snap:()=>({st:state,pa:paused,lv:level,sc:r2(scared),w:r2(wait),d:dots?dots.map(r=>r.join('')).join(''):0,
+    p:P.map(p=>[p.x,p.y,p.dx,p.dy,r2(p.p),p.score,p.lives,p.alive?1:0,r2(p.safe)]),
+    e:E.map(e=>[e.x,e.y,e.dx,e.dy,r2(e.p),MODES.indexOf(e.mode),r2(e.delay)])}),
+  apply:v=>{state=v.st;paused=!!v.pa;pb.textContent=paused?'Resume':'Pause';level=v.lv;scared=v.sc;wait=v.w;
+    if(v.d){dots=[];for(let y=0;y<H;y++)dots.push([...v.d.slice(y*W,y*W+W)].map(Number))}
+    P=(v.p||[]).map((q,i)=>{const o=P[i]||{};if(o.alive&&!q[7])pops.push({x:q[0],y:q[1],t:1,ring:1,c:COL[i]});return Object.assign(o,{i,x:q[0],y:q[1],dx:q[2],dy:q[3],p:q[4],score:q[5],lives:q[6],alive:!!q[7],safe:q[8]})});
+    E=(v.e||[]).map((q,i)=>Object.assign(E[i]||{},{i,x:q[0],y:q[1],dx:q[2],dy:q[3],p:q[4],mode:MODES[q[5]]||'hunt',delay:q[6]}))},
+  onEv:e=>steer(1,e[1],e[2],e[3]||null),beep});
+// guest: between updates everyone keeps gliding a little along their corridor
+function guestStep(dt){
+  clock+=dt;if(wait>0){wait-=dt;return}
+  for(const p of P)if(p.alive)p.p=Math.min(.95,p.p+PSPEED*dt);
+  for(const e of E)if(e.delay<=0)e.p=Math.min(.95,e.p+speedOf(e)*dt);
+}
 setLook(localStorage.getItem('arcade-look')||localStorage.getItem('look-doolhof')||'retro');
 resize();reset();requestAnimationFrame(loop);
 // number of players is shared by all games (localStorage arcade-two)
 try{if(localStorage.getItem('arcade-two')&&!two)mb.click()}catch(e){}
+NET.auto();
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
