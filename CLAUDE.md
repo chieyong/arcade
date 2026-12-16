@@ -6,7 +6,7 @@ Elk spel speel je tegen de computer of met twee spelers op hetzelfde scherm.
 ## Structuur
 
 - `index.html` – startmenu "Arcade Cabinet" met een kaart per spel (lijst `games` in het script) en een korte intro-animatie bij openen (één keer per bezoek, tik om over te slaan).
-- `pong.html` (Pong), `airhockey.html` (Air Hockey), `slangen.html` (Viper Clash), `doolhof.html` (Shadow Maze), `sterren.html` (Star Sentry) – elk spel is één zelfstandig HTML-bestand (HTML, CSS en JS samen), zonder build-stap.
+- `pong.html` (Pong), `airhockey.html` (Air Hockey), `slangen.html` (Viper Clash), `doolhof.html` (Shadow Maze), `sterren.html` (Star Sentry), `golf.html` (Neon Putt, minigolf) – elk spel is één zelfstandig HTML-bestand (HTML, CSS en JS samen), zonder build-stap.
 - `manifest.webmanifest`, `sw.js`, `icons/` – installeerbaar op het beginscherm en offline speelbaar.
 - Hosting: Firebase Hosting (`firebase.json`, `.firebaserc`), geen build-stap, public = root. GitHub Actions deployt `main` live en zet bij elke PR een preview-link (secret `FIREBASE_SERVICE_ACCOUNT`).
 
@@ -40,6 +40,8 @@ Elk spel speel je tegen de computer of met twee spelers op hetzelfde scherm.
 
 Controleer met Playwright op 360×740: geen fouten in de console en de knoppen staan op één regel.
 Twee vingers tegelijk (2 spelers) moet op een echte telefoon worden getest.
+
+- **Neon Putt:** minigolf, 9 holes (lijst `HOLES`: omtrek, tee, cup, muren, bumpers, bewegende balken, zand, water), par 24. Trek terug vanaf waar je drukt en laat los (katapult); pijltjes + spatie werken ook. Level = cupgrootte, lengte van de richtlijn en snelheid van hindernissen. 1 speler: record per level (`golf-best-<level>`); 2 spelers/online: om de beurt een hole uitspelen: speler 2 begint pas als de bal van speler 1 in de hole ligt (2 spelers op één telefoon: veld draait 180° als speler 2 aan de beurt is, daarna terug), minste slagen wint, max 8 slagen per hole.
 
 ## Ideeën voor volgende spellen
 
