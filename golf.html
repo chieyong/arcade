@@ -191,9 +191,8 @@ function step(){
     for(const[i,x]of balls.entries())if(!x.in&&x.n>=MAXS){x.in=true;pop('MAX '+MAXS,two?COL[i]:'#ffd23f',x.x,x.y-36)}
     phase='aim';
     if(balls.every(x=>x.in)){balls.forEach((x,i)=>cards[i][hole]=x.n);hw=80;return}
-    const o=1-turn;
-    if(two&&!balls[o].in&&o!==turn){turn=o;turnPop()}
-    else if(balls[turn].in){turn=o;turnPop()}
+    // a player keeps putting until the ball is in, then the other player plays the hole
+    if(balls[turn].in){turn=1-turn;turnPop()}
   }
 }
 function nextHole(){if(hole+1<HOLES.length)setupHole(hole+1);else finish()}
