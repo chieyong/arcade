@@ -30,7 +30,7 @@ arcadeTheme();
 <style>
 h1{font:800 clamp(20px,6vw,30px)/1.1 Orbitron,system-ui,sans-serif;margin:4px 0 6px;letter-spacing:1px;color:#fff;text-shadow:0 0 6px var(--p1),0 0 18px var(--p2)}
 #wrap{flex:1;width:100%;max-width:700px;position:relative}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .5s ease}
 #msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;pointer-events:none;padding:16px}
 #msg div{background:rgba(16,9,44,.94);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:18px 22px;display:grid;gap:8px;max-width:330px;box-shadow:0 0 30px rgba(255,79,216,.25)}
 #msg b{font:800 clamp(20px,6vw,28px)/1.15 Orbitron,system-ui,sans-serif}
@@ -112,7 +112,10 @@ function setupHole(i){
   pop('HOLE '+(i+1)+' · PAR '+h.par,'#ffd23f',W/2,H/2,true);
   if(two)setTimeout(()=>{if(state==='play'&&hole===i)turnPop()},700);
 }
-function turnPop(){if(two)pop('PLAYER '+(turn+1),COL[turn],W/2,turn&&!NET.online?H*.3:H*.7,false,turn===1&&!NET.online)}
+function turnPop(){if(two)pop('PLAYER '+(turn+1),COL[turn],W/2,H*.7)}
+// 2 players on one phone: the field turns around when it is player 2's turn, and back for player 1
+let flipped=false;
+function view(){const f=two&&!NET.online&&turn===1&&state==='play';if(f!==flipped){flipped=f;cv.style.transform=f?'rotate(180deg)':''}}
 function movers(t){
   const k=L()[3];
   return (HOLES[hole].mov||[]).map(m=>{
@@ -316,6 +319,7 @@ function drawPops(){
   ctx.globalAlpha=1;pops=pops.filter(p=>p.t>0);
 }
 function draw(){
+  view();
   const r=wrap.getBoundingClientRect();
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);
   ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
@@ -358,7 +362,7 @@ function stdRows(){
   return r;
 }
 // ---------- input: press anywhere, pull back, let go ----------
-function toL(e){const r=wrap.getBoundingClientRect();return{x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale}}
+function toL(e){const r=wrap.getBoundingClientRect(),p={x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale};if(flipped){p.x=W-p.x;p.y=H-p.y}return p}
 const me=()=>NET.online?(NET.guest()?1:0):turn;
 function canAim(){const b=balls[turn];return state==='play'&&!paused&&phase==='aim'&&!hw&&b&&!b.in&&!b.vx&&!b.vy&&me()===turn}
 function aimVec(a){return[(a.sx-a.cx)/PULL,(a.sy-a.cy)/PULL]}

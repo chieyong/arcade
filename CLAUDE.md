@@ -41,7 +41,7 @@ Elk spel speel je tegen de computer of met twee spelers op hetzelfde scherm.
 Controleer met Playwright op 360×740: geen fouten in de console en de knoppen staan op één regel.
 Twee vingers tegelijk (2 spelers) moet op een echte telefoon worden getest.
 
-- **Neon Putt:** minigolf, 9 holes (lijst `HOLES`: omtrek, tee, cup, muren, bumpers, bewegende balken, zand, water), par 24. Trek terug vanaf waar je drukt en laat los (katapult); pijltjes + spatie werken ook. Level = cupgrootte, lengte van de richtlijn en snelheid van hindernissen. 1 speler: record per level (`golf-best-<level>`); 2 spelers/online: om de beurt slaan, minste slagen wint, max 8 slagen per hole.
+- **Neon Putt:** minigolf, 9 holes (lijst `HOLES`: omtrek, tee, cup, muren, bumpers, bewegende balken, zand, water), par 24. Trek terug vanaf waar je drukt en laat los (katapult); pijltjes + spatie werken ook. Level = cupgrootte, lengte van de richtlijn en snelheid van hindernissen. 1 speler: record per level (`golf-best-<level>`); 2 spelers/online: om de beurt slaan (2 spelers op één telefoon: veld draait 180° als speler 2 aan de beurt is, daarna terug), minste slagen wint, max 8 slagen per hole.
 
 ## Ideeën voor volgende spellen
 
