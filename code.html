@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Cipher Crack</title>
+<meta name="claude:search" content="A playable code-breaking puzzle for the phone. Crack a secret code of colours in ten tries: after each guess, green shows how many are in the right spot and amber how many are the right colour in the wrong spot. Play solo against the computer for a record, with two players taking turns making and cracking codes on one screen, or online. Retro or neon look.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0d0826">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0826;--ink:#f2eeff;--p1:#39f0ff;--p2:#ff4fd8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#24124f 0%,var(--bg) 60%);color:var(--ink);font:16px/1.3 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:max(8px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>html.light{filter:invert(1) hue-rotate(180deg)}html.light body:not(.retro) canvas{filter:invert(1) hue-rotate(180deg)}</style>
+<script>
+// light/dark theme, shared by all games and the menu (localStorage arcade-theme); light = the page turned to light colours
+function arcadeTheme(t){try{if(t)localStorage.setItem('arcade-theme',t);t=localStorage.getItem('arcade-theme')}catch(e){}document.documentElement.classList.toggle('light',t==='light')}
+arcadeTheme();
+</script>
+</head>
+<body>
+<a class="back" href="./" aria-label="Exit" title="Exit" style="position:absolute;top:max(6px,env(safe-area-inset-top));left:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg></a>
+<a class="themeBtn" href="#" role="button" aria-label="Light or dark" title="Light / dark" onclick="event.preventDefault();event.stopPropagation();arcadeTheme(localStorage.getItem('arcade-theme')==='light'?'dark':'light')" style="position:absolute;top:max(6px,env(safe-area-inset-top));right:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></a>
+<style>
+h1{font:800 clamp(20px,6vw,30px)/1.1 Orbitron,system-ui,sans-serif;margin:4px 0 6px;letter-spacing:1px;color:#fff;text-shadow:0 0 6px var(--p1),0 0 18px var(--p2)}
+#wrap{flex:1;width:100%;max-width:700px;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .5s ease}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;pointer-events:none;padding:16px}
+#msg div{background:rgba(16,9,44,.94);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:18px 22px;display:grid;gap:8px;max-width:330px;box-shadow:0 0 30px rgba(255,79,216,.25)}
+#msg b{font:800 clamp(20px,6vw,28px)/1.15 Orbitron,system-ui,sans-serif}
+#msg span{font-size:15px}#msg small{font-size:13px;opacity:.7}
+#msg table{border-collapse:collapse;font:600 12px system-ui,sans-serif;margin:2px auto 0}
+#msg td,#msg th{padding:3px 4px;text-align:center;min-width:20px}
+#msg th{opacity:.6;font-weight:600}
+#msg td:first-child,#msg th:first-child{text-align:left;opacity:.8}
+#msg tr.p1 td{color:var(--p1)}#msg tr.p2 td{color:var(--p2)}
+#bar{display:flex;gap:8px;margin-top:6px;width:100%;max-width:480px}
+button{flex:1 1 0;font:600 clamp(13px,3.8vw,15px) system-ui,sans-serif;min-height:40px;padding:0 4px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
+.opts{pointer-events:auto;display:grid;gap:8px;margin-top:6px}
+.opts .row{display:flex;gap:4px;margin:0;align-items:center}
+.opts em{font:600 12px system-ui,sans-serif;font-style:normal;opacity:.7;width:44px;text-align:left;flex:none}
+.opts .row button{flex:1;min-height:36px;font-size:12px;padding:0 1px}
+.opts [aria-pressed=true]{background:#fff!important;color:var(--bg)!important}
+.opts .go{min-height:46px;font-size:17px;margin-top:2px;background:linear-gradient(90deg,#1fb8e0,#d43bbd);color:#fff}
+/* retro look */
+body.retro{background:#000}
+.retro h1{font:400 clamp(12px,3.9vw,18px)/1.2 "Press Start 2P",monospace;margin:8px 0 8px;color:#ffd23f;text-shadow:3px 3px 0 #e6397a}
+.retro button{border:2px solid #fff;background:#000;color:#fff;border-radius:8px}
+.retro #msg div{background:rgba(0,0,0,.94);border:2px solid rgba(255,255,255,.5);border-radius:10px;box-shadow:none}
+.retro #msg b{font:400 clamp(13px,4.2vw,18px)/1.4 "Press Start 2P",monospace;color:#ffd23f}
+.retro .opts .go{background:#e6397a}
+</style>
+<h1>Cipher Crack</h1>
+<div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
+<div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
+<script src="net.js"></script>
+<script>
+{
+// field in its own units; the canvas is scaled to fit
+const W=460,H=800;
+// level: name, slots, colours, repeats allowed, tries
+const LV=[['Easy',4,5,0,10],['Normal',4,6,1,10],['Hard',5,7,1,10]];
+const CLR=['#ff3d5a','#ff9a2e','#ffe23f','#3df57a','#39d0ff','#a66bff','#ff4fd8'];
+const RCLR=['#ff2020','#ff9900','#ffff00','#00e040','#00c8ff','#9a50ff','#ff40c0'];
+const PC=['#39f0ff','#ff4fd8'],RPC=['#3df5a7','#ff5c8a'];
+const HIT='#3df57a',NEAR='#ffb627';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
+let retro=false,two=false,lv=1,sound=true,state='ready',paused=false,scale=1,ox=0,oy=0,dpr=1,ac=null,T=0;
+// round: 0 or 1 (2 players: each makes one code); maker: -1 = computer, else the player who made the code
+let round=0,maker=-1,phase='guess',code=[],cur=[],rows=[],tries=[0,0],pops=[],endT=0,shake=0;
+const P=()=>LV[two||NET.online?1:lv];
+const N=()=>P()[1],K=()=>P()[2],MAX=()=>P()[4];
+const guesser=()=>two?1-maker:0;
+const actor=()=>phase==='make'?maker:guesser();
+const me=()=>NET.online?(NET.guest()?1:0):actor();
+function resize(){
+  const r=wrap.getBoundingClientRect();dpr=devicePixelRatio||1;
+  cv.width=r.width*dpr;cv.height=r.height*dpr;
+  scale=Math.min(r.width/W,r.height/H);
+  ox=(r.width-W*scale)/2;oy=(r.height-H*scale)/2;
+}
+new ResizeObserver(()=>{resize();draw()}).observe(wrap);
+function beep(f,t=.05,type='triangle',v=.08){
+  NET.rec(arguments);
+  if(!sound)return;
+  try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}
+}
+const tune=(a,d=90)=>a.forEach((f,i)=>setTimeout(()=>beep(f,.12,'square',.05),i*d));
+function pop(txt,c,x=W/2,y=H/2,big,flip){pops.push({txt,c,x,y,t:100,big:!!big,flip:!!flip})}
+// ---------- rules ----------
+function randomCode(){
+  const n=N(),k=K(),a=[];
+  while(a.length<n){const c=Math.random()*k|0;if(P()[3]||!a.includes(c))a.push(c)}
+  return a;
+}
+// hits = right colour in the right spot; near = right colour, wrong spot
+function judge(g,c){
+  let h=0,n=0;const cg={},cc={};
+  g.forEach((v,i)=>{if(v===c[i])h++;else{cg[v]=(cg[v]||0)+1;cc[c[i]]=(cc[c[i]]||0)+1}});
+  for(const v in cg)n+=Math.min(cg[v],cc[v]||0);
+  return[h,n];
+}
+const empty=()=>Array(N()).fill(-1);
+function newRound(r){
+  round=r;rows=[];cur=empty();endT=0;
+  if(two){
+    maker=r;phase='make';code=[];
+    const o=1-maker,flipO=!NET.online&&o===1;
+    pop('PLAYER '+(maker+1)+': MAKE A CODE',(retro?RPC:PC)[maker],W/2,H*.5,true);
+    if(!NET.online)pop('PLAYER '+(o+1)+': LOOK AWAY!',(retro?RPC:PC)[o],W/2,flipO?H*.38:H*.62,false,flipO);
+  }else{maker=-1;phase='guess';code=randomCode()}
+}
+function start(){tries=[0,0];pops=[];state='play';paused=false;msg.innerHTML='';newRound(0);beep(520,.15)}
+// actions: ['p',colour] pick, ['x',slot] clear a slot, ['b'] undo, ['ok'] check / lock the code
+function act(a){if(NET.guest())NET.ev(a);else doAct(me(),a)}
+function doAct(p,a){
+  if(state!=='play'||paused||phase==='end'||p!==actor())return;
+  const n=N();
+  if(a[0]==='p'){
+    const c=a[1];if(!(c>=0&&c<K()))return;
+    const i=cur.indexOf(-1);if(i<0){beep(120,.06,'square',.04);return}
+    if(!P()[3]&&cur.includes(c)){pop('NO REPEATS',NEAR,W/2,H*.75);beep(120,.06,'square',.04);return}
+    cur[i]=c;beep(330+c*70,.06);
+  }else if(a[0]==='x'){if(cur[a[1]]>=0){cur[a[1]]=-1;beep(200,.04)}}
+  else if(a[0]==='b'){for(let i=n-1;i>=0;i--)if(cur[i]>=0){cur[i]=-1;beep(200,.04);break}}
+  else if(a[0]==='ok'){
+    if(cur.includes(-1)){shake=12;beep(120,.08,'square',.04);return}
+    if(phase==='make'){
+      code=cur.slice();cur=empty();phase='guess';
+      const g=guesser(),fl=false;
+      pops=[];pop('CODE LOCKED',(retro?RPC:PC)[maker],W/2,H*.45,true);
+      pop('PLAYER '+(g+1)+': CRACK IT!',(retro?RPC:PC)[g],W/2,H*.55,false,fl);
+      tune([392,523]);return;
+    }
+    const [h,nr]=judge(cur,code);
+    rows.push({g:cur.slice(),h,n:nr,t:T});cur=empty();
+    if(h===n){roundEnd(true);return}
+    if(rows.length>=MAX()){roundEnd(false);return}
+    beep(260+h*120,.1,'sine',.1);if(h)setTimeout(()=>beep(520+h*80,.08,'sine',.08),90);
+  }
+}
+const fmt=t=>t>MAX()?'✗':String(t);
+function roundEnd(ok){
+  phase='end';endT=Date.now();const n=rows.length;
+  if(ok){tune(n<=3?[523,659,784,1047,1319]:[523,659,784,1047]);pop(n===1?'FIRST TRY!':'CRACKED!',HIT,W/2,H*.5,true)}
+  else{tune([392,330,262,196],140);pop('LOCKED OUT',CLR[0],W/2,H*.5,true)}
+  const r=round;
+  setTimeout(()=>{if(state!=='play'||round!==r||phase!=='end')return;
+    if(!two)return finish(ok);
+    tries[guesser()]=ok?n:MAX()+1;
+    if(r===0){const g=guesser()+1;show('Round 1 done',ok?'Player '+g+' cracked it in '+n+(n===1?' try':' tries'):'Player '+g+' did not crack it','Now Player '+g+' makes a code · tap')}
+    else finish();
+  },reduce?300:1300);
+}
+function finish(ok){
+  state='over';
+  if(!two){
+    const n=rows.length,k='code-best-'+lv;let best=0;try{best=+localStorage.getItem(k)||0}catch(e){}
+    const rec=ok&&(!best||n<best);if(rec)try{localStorage.setItem(k,n)}catch(e){}
+    saveScore('code',ok?'Cracked in '+n+(n===1?' try':' tries')+' · '+LV[lv][0]:'Not cracked · '+LV[lv][0],ok?-n:-99,'high');
+    if(ok)show(rec?'New record!':'Cracked!','In '+n+(n===1?' try':' tries')+' · '+LV[lv][0],rec?'Tap to play again':'Best: '+best+' · tap to play again');
+    else show('Locked out','The code is shown at the top','Tap to try a new code');
+  }else{
+    const a=tries[0],b=tries[1];
+    saveScore('code','Player 1 '+fmt(a)+' – '+fmt(b)+' Player 2 (tries)',-Math.min(a,b),'match');
+    show(a===b?'Draw!':'Player '+(a<b?1:2)+' wins!','Tries: Player 1 '+fmt(a)+' · Player 2 '+fmt(b),'Fewest tries wins · tap for a rematch');
+    if(a!==b)tune([523,659,784,1047],110);
+  }
+}
+// ---------- layout ----------
+const TOP=148,RH=45.5,SECY=98,PALY=652,BTNY=712,BTNH=60;
+function slotX(i){const n=N(),sp=n===5?52:58;return 78+sp*i}
+const rowY=i=>TOP+RH*i+RH/2;
+function palX(c){const k=K(),sp=Math.min(62,410/k);return W/2+(c-(k-1)/2)*sp}
+const BTN={back:[28,BTNY,118,BTNH],ok:[160,BTNY,272,BTNH]};
+// ---------- drawing ----------
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function circle(x,y,r,f){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=f;ctx.fill()}
+function glow(c,b){ctx.shadowColor=c;ctx.shadowBlur=reduce?0:b}
+// each colour also has its own mark, so it still reads without colour
+function mark(k,x,y,s){
+  ctx.fillStyle=ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=s*.28;ctx.lineCap=ctx.lineJoin=retro?'miter':'round';
+  ctx.beginPath();
+  if(k===0){ctx.arc(x,y,s*.32,0,7);ctx.fill()}
+  else if(k===1){ctx.moveTo(x,y-s*.42);ctx.lineTo(x+s*.4,y+s*.3);ctx.lineTo(x-s*.4,y+s*.3);ctx.closePath();ctx.fill()}
+  else if(k===2){ctx.rect(x-s*.3,y-s*.3,s*.6,s*.6);ctx.fill()}
+  else if(k===3){ctx.moveTo(x,y-s*.45);ctx.lineTo(x+s*.38,y);ctx.lineTo(x,y+s*.45);ctx.lineTo(x-s*.38,y);ctx.closePath();ctx.fill()}
+  else if(k===4){ctx.moveTo(x-s*.4,y);ctx.lineTo(x+s*.4,y);ctx.moveTo(x,y-s*.4);ctx.lineTo(x,y+s*.4);ctx.stroke()}
+  else if(k===5){ctx.arc(x,y,s*.3,0,7);ctx.stroke()}
+  else{ctx.moveTo(x-s*.35,y-s*.35);ctx.lineTo(x+s*.35,y+s*.35);ctx.moveTo(x+s*.35,y-s*.35);ctx.lineTo(x-s*.35,y+s*.35);ctx.stroke()}
+}
+// a code piece: k = colour, -1 = empty spot, 9 = hidden
+function piece(x,y,r,k,hl){
+  if(retro){
+    if(k<0){ctx.strokeStyle=hl?'#fff':'#444';ctx.lineWidth=2;ctx.strokeRect(x-r*.55,y-r*.55,r*1.1,r*1.1);return}
+    if(k===9){ctx.fillStyle='#555';ctx.fillRect(x-r,y-r,r*2,r*2);ctx.fillStyle='#fff';ctx.font=(r|0)+'px "Press Start 2P",monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x+1,y+2);return}
+    ctx.fillStyle=RCLR[k];ctx.fillRect(x-r,y-r,r*2,r*2);ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(x-r,y-r,r*2,4);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x-r,y+r-4,r*2,4);
+    mark(k,x,y,r);return;
+  }
+  if(k<0){ctx.strokeStyle=hl?'rgba(255,255,255,.55)':'rgba(255,255,255,.14)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r*.62,0,7);ctx.stroke();circle(x,y,3,hl?'rgba(255,255,255,.4)':'rgba(255,255,255,.12)');return}
+  if(k===9){glow('#b9a8ff',8);circle(x,y,r,'#3a2d70');ctx.shadowBlur=0;ctx.fillStyle='#d8ceff';ctx.font='800 '+(r|0)+'px Orbitron,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x,y+1);return}
+  const c=CLR[k];glow(c,12);
+  const g=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.25,c);g.addColorStop(1,c);
+  circle(x,y,r,g);ctx.shadowBlur=0;mark(k,x,y,r);
+}
+// feedback: green count = right spot, amber count = right colour in the wrong spot
+function feedback(x,y,h,n,a){
+  const s=Math.min(1,a);
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.textAlign='center';ctx.textBaseline='middle';
+  const f=retro?'12px "Press Start 2P",monospace':'800 17px Orbitron,sans-serif';
+  [[h,HIT,-28],[n,NEAR,26]].forEach(([v,c,dx])=>{
+    if(retro){ctx.fillStyle=v?c:'#222';ctx.fillRect(dx-20,-14,40,28);ctx.fillStyle=v?'#000':'#555';ctx.font=f;ctx.fillText(v,dx+1,1);return}
+    rr(dx-20,-14,40,28,14);
+    if(v){glow(c,10);ctx.fillStyle=c;ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#10082a'}else{ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.25)'}
+    ctx.font=f;ctx.fillText(v,dx,1);
+  });
+  ctx.restore();
+}
+function button(b,txt,on,col){
+  const[x,y,w,h]=b;
+  if(retro){ctx.fillStyle=on?col:'#000';ctx.fillRect(x,y,w,h);ctx.strokeStyle=on?col:'#555';ctx.lineWidth=3;ctx.strokeRect(x,y,w,h);ctx.fillStyle=on?'#000':'#555';ctx.font='14px "Press Start 2P",monospace'}
+  else{rr(x,y,w,h,16);if(on){glow(col,16);const g=ctx.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'#1fb8e0');g.addColorStop(1,'#d43bbd');ctx.fillStyle=col===true?g:col;ctx.fill();ctx.shadowBlur=0}else{ctx.fillStyle='rgba(255,255,255,.07)';ctx.fill()}ctx.fillStyle=on?'#fff':'rgba(255,255,255,.35)';ctx.font='800 19px Orbitron,sans-serif'}
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x+w/2,y+h/2+(retro?2:1));
+}
+function hudText(t,x,y,c,al){ctx.fillStyle=c;ctx.textAlign=al;ctx.fillText(t,x,y)}
+function drawBoard(){
+  const n=N(),k=K(),pc=retro?RPC:PC,mine=state==='play'&&me()===actor()&&phase!=='end'&&!paused;
+  if(retro){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H)}
+  else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1d1150');g.addColorStop(1,'#0d0826');ctx.fillStyle=g;rr(4,4,W-8,H-8,22);ctx.fill();ctx.strokeStyle='rgba(120,90,255,.35)';ctx.lineWidth=2;ctx.stroke()}
+  // top line
+  ctx.textBaseline='middle';ctx.font=retro?'12px "Press Start 2P",monospace':'800 16px Orbitron,sans-serif';
+  if(!two){
+    hudText('TRY '+Math.min(rows.length+(phase==='guess'?1:0),MAX())+'/'+MAX(),20,32,retro?'#ffd23f':'#fff','left');
+    let best=0;try{best=+localStorage.getItem('code-best-'+lv)||0}catch(e){}
+    hudText(LV[lv][0].toUpperCase()+(best?' · BEST '+best:''),W-20,32,retro?'#fff':'rgba(255,255,255,.6)','right');
+  }else{
+    hudText('ROUND '+(round+1)+'/2',20,32,retro?'#ffd23f':'#fff','left');
+    const a=actor();if(state==='play')hudText('P'+(a+1)+(phase==='make'?' MAKES':' CRACKS'),W-20,32,pc[a],'right');
+  }
+  // the secret code
+  const reveal=phase==='end'||state==='over',makeView=phase==='make'&&(!NET.online||me()===maker),own=NET.online&&me()===maker&&maker>=0;
+  if(retro){ctx.strokeStyle=phase==='make'?pc[maker]:'#fff';ctx.lineWidth=3;ctx.strokeRect(16,SECY-30,W-32,60)}
+  else{rr(16,SECY-30,W-32,60,16);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill();ctx.strokeStyle=phase==='make'?pc[maker]:'rgba(185,168,255,.45)';ctx.lineWidth=2;ctx.stroke()}
+  for(let i=0;i<n;i++){
+    let v;
+    if(phase==='make')v=makeView?cur[i]:(cur[i]>=0?9:-1);
+    else v=reveal||own?(code[i]??9):9;
+    piece(slotX(i),SECY,19,v,phase==='make'&&mine&&cur.indexOf(-1)===i);
+  }
+  ctx.font=retro?'9px "Press Start 2P",monospace':'700 11px Orbitron,sans-serif';hudText(phase==='make'?'NEW CODE':own&&!reveal?'YOURS':reveal?'CODE':'SECRET',W-30,SECY,retro?'#888':'rgba(255,255,255,.5)','right');
+  // the guesses
+  const curRow=phase==='guess'?rows.length:-1,sx=shake>0&&!reduce?Math.sin(shake*1.7)*5:0;
+  for(let r=0;r<MAX();r++){
+    const y=rowY(r),row=rows[r],isCur=r===curRow,win=row&&row.h===n&&phase!=='make';
+    if(isCur){
+      if(retro){ctx.fillStyle='#1a1a1a';ctx.fillRect(16,y-RH/2+2,W-32,RH-4)}
+      else{rr(16,y-RH/2+2,W-32,RH-4,14);ctx.fillStyle='rgba(255,255,255,.07)';ctx.fill();ctx.strokeStyle=pc[guesser()]+'99';ctx.lineWidth=2;ctx.stroke()}
+    }
+    if(win&&!retro){glow(HIT,14);rr(16,y-RH/2+2,W-32,RH-4,14);ctx.strokeStyle=HIT;ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0}
+    ctx.font=retro?'9px "Press Start 2P",monospace':'700 12px Orbitron,sans-serif';
+    hudText(String(r+1),34,y+1,isCur?'#fff':retro?'#555':'rgba(255,255,255,.3)','center');
+    for(let i=0;i<n;i++){
+      const v=row?row.g[i]:isCur?cur[i]:-1;
+      piece(slotX(i)+(isCur?sx:0),y,15,v,isCur&&cur.indexOf(-1)===i&&mine);
+    }
+    if(row)feedback(W-78,y,row.h,row.n,reduce?1:(T-row.t)/10);
+  }
+  // legend
+  ctx.font=retro?'8px "Press Start 2P",monospace':'600 12px system-ui,sans-serif';
+  const ly=TOP+RH*MAX()+16;
+  ctx.fillStyle=HIT;ctx.fillRect(W/2-170,ly-5,10,10);hudText('right spot',W/2-155,ly+1,retro?'#aaa':'rgba(255,255,255,.6)','left');
+  ctx.fillStyle=NEAR;ctx.fillRect(W/2+10,ly-5,10,10);hudText('wrong spot',W/2+25,ly+1,retro?'#aaa':'rgba(255,255,255,.6)','left');
+  // colours to pick from
+  for(let c=0;c<k;c++){
+    const used=!P()[3]&&cur.includes(c);
+    ctx.globalAlpha=mine&&!used?1:.35;piece(palX(c),PALY,23,c);ctx.globalAlpha=1;
+  }
+  const full=!cur.includes(-1);
+  button(BTN.back,retro?'UNDO':'⌫',mine&&cur.some(v=>v>=0),retro?'#fff':'rgba(255,255,255,.22)');
+  button(BTN.ok,(phase==='make'?'LOCK':'CHECK')+(retro?'':' ✓'),mine&&full,retro?'#ffd23f':true);
+  if(state==='play'&&!mine&&phase!=='end'&&!paused){
+    ctx.font=retro?'10px "Press Start 2P",monospace':'700 14px Orbitron,sans-serif';
+    hudText(NET.online?'WAITING FOR PLAYER '+(actor()+1)+'…':'',W/2,PALY+44,'rgba(255,255,255,.6)','center');
+  }
+}
+function drawPops(){
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const p of pops){
+    ctx.save();ctx.translate(p.x,p.y);if(p.flip)ctx.rotate(Math.PI);
+    ctx.globalAlpha=Math.min(1,p.t/20);ctx.font=retro?(p.big?17:12)+'px "Press Start 2P",monospace':'800 '+(p.big?27:19)+'px Orbitron,sans-serif';
+    ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(p.txt,0,0);glow(p.c,retro?0:12);ctx.fillStyle=p.c;ctx.fillText(p.txt,0,0);ctx.shadowBlur=0;
+    ctx.restore();
+    if(!paused){p.t--;if(!reduce)p.y-=.3}
+  }
+  ctx.globalAlpha=1;pops=pops.filter(p=>p.t>0);
+}
+// 2 players on one phone: the field turns to face whoever is playing
+let flipped=false;
+function view(){const f=two&&!NET.online&&state==='play'&&actor()===1;if(f!==flipped){flipped=f;cv.style.transform=f?'rotate(180deg)':''}}
+function draw(){
+  view();
+  const r=wrap.getBoundingClientRect();
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
+  drawBoard();drawPops();
+}
+function loop(){if(!paused){T++;if(shake>0)shake--}NET.tick();draw();requestAnimationFrame(loop)}
+function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
+function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
+// score history, shown in the menu under Scores: game, text, value to rank by, date and time
+function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
+function intro(){
+  if(NET.online)return NET.card();
+  let best=0;try{best=+localStorage.getItem('code-best-'+lv)||0}catch(e){}
+  show('Cipher Crack',two?'Take turns: one makes a secret code, the other cracks it':'Crack the secret colour code in 10 tries','Green = right spot · amber = right colour, wrong spot'+(two?'':best?' · best '+best:''));
+  const rows=stdRows();rows.push(['Look',[['Retro',retro,()=>setLook('retro')],['Modern',!retro,()=>setLook('modern')]]]);
+  choices(rows,()=>{if(state!=='play')start()});
+}
+function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);try{localStorage.setItem('look-code',v);localStorage.setItem('arcade-look',v==='comic'?'modern':v)}catch(e){}}
+// start card: pick the options before each game
+function choices(rows,go){
+  const card=msg.querySelector('div')||msg,box=document.createElement('div');box.className='opts';
+  for(const[label,items]of rows){
+    const row=document.createElement('p');row.className='row';const l=document.createElement('em');l.textContent=label;row.append(l);
+    items.forEach(([t,on,fn])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();intro()};row.append(b)});
+    box.append(row);
+  }
+  const g=document.createElement('button');g.className='go';g.textContent='Start ▶';g.onclick=go;box.append(g);
+  box.addEventListener('pointerdown',e=>e.stopPropagation());
+  card.append(box);
+}
+const LVN=['Easy','Normal','Hard'];
+function stdRows(){
+  const r=[['Players',[['1',!two&&!NET.online,()=>{NET.set(false);if(two)mb.click()}],['2',two&&!NET.online,()=>{NET.set(false);if(!two)mb.click()}],['Online',NET.online,()=>NET.set(true)]]]];
+  if(!two&&!NET.online)r.push(['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]);
+  return r;
+}
+// ---------- input: tap a colour, tap a spot to clear it, then Check ----------
+function toL(e){const r=wrap.getBoundingClientRect(),p={x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale};if(flipped){p.x=W-p.x;p.y=H-p.y}return p}
+const inB=(p,b)=>p.x>=b[0]-6&&p.x<=b[0]+b[2]+6&&p.y>=b[1]-6&&p.y<=b[1]+b[3]+6;
+function tapAction(){
+  const between=phase==='end'&&state==='play'&&msg.textContent.trim()&&Date.now()-endT>900;
+  if(NET.guest()){if(state!=='play'||paused||between){NET.go();return true}return false}
+  if(NET.online&&!NET.peer)return true;
+  if(state!=='play'){start();return true}
+  if(paused){togglePause();return true}
+  if(between){msg.innerHTML='';newRound(1);return true}
+  return false;
+}
+wrap.addEventListener('pointerdown',e=>{
+  if(tapAction()||state!=='play'||phase==='end')return;
+  const p=toL(e);
+  for(let c=0;c<K();c++)if(Math.hypot(p.x-palX(c),p.y-PALY)<30)return act(['p',c]);
+  if(inB(p,BTN.ok))return act(['ok']);
+  if(inB(p,BTN.back))return act(['b']);
+  const y=phase==='make'?SECY:phase==='guess'?rowY(rows.length):-99;
+  if(Math.abs(p.y-y)<24)for(let i=0;i<N();i++)if(Math.abs(p.x-slotX(i))<26)return act(['x',i]);
+});
+// keyboard: 1–7 pick a colour, Backspace undoes, Enter checks
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(/^Digit[1-7]$/.test(e.code)&&state==='play'){act(['p',+e.code[5]-1]);return}
+  if(e.code==='Backspace'){e.preventDefault();act(['b'])}
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(tapAction())return;if(e.code==='Enter')act(['ok'])}
+  if(e.code==='KeyP')togglePause();
+});
+const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
+function togglePause(){if(state!=='play')return;if(NET.guest()){NET.pz();return}paused=!paused;pb.textContent=paused?'Resume':'Pause';paused?show('Pause','','Tap to continue'):msg.innerHTML=''}
+pb.onclick=togglePause;
+sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
+lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0];if(state!=='play'){cur=empty();intro()}};
+function reset(){state='ready';paused=false;pb.textContent='Pause';tries=[0,0];round=0;maker=-1;phase='guess';rows=[];code=[];cur=empty();pops=[];intro()}
+mb.onclick=()=>{if(NET.online){NET.set(false);reset();return}two=!two;try{localStorage.setItem('arcade-two',two?'1':'')}catch(e){}mb.textContent=two?'2 players':'1 player';lb.style.display=two?'none':'';reset()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+// ---------- online: the host plays "2 players"; the guest is player 2, sends its taps and draws what the host sends ----------
+const NET=ArcadeNet.play({game:'code',name:['Player 1 (blue)','Player 2 (pink)'],canvas:cv,flip:false,msg,show,choices,rows:stdRows,
+  tap:tapAction,pause:f=>{if(f&&paused)return;togglePause()},playing:()=>state==='play',
+  setTwo:()=>{if(!two)mb.click()},reset,
+  layout:()=>{mb.textContent=NET.online?'Online':two?'2 players':'1 player';lb.style.display=two||NET.online?'none':''},
+  // the guest only gets the code when it is theirs, or when the round is over
+  snap:()=>({st:state,pa:paused,r:round,mk:maker,ph:phase,tr:tries,sh:shake,
+    rw:rows.map(r=>[r.g,r.h,r.n]),cu:phase==='make'&&maker===0?cur.map(v=>v<0?-1:9):cur,
+    cd:maker===1||phase==='end'||state==='over'?code:0,p:pops.map(p=>[p.txt,p.c,Math.round(p.x),Math.round(p.y),p.t,p.big?1:0])}),
+  apply:v=>{
+    state=v.st;paused=!!v.pa;pb.textContent=paused?'Resume':'Pause';round=v.r;maker=v.mk;phase=v.ph;tries=v.tr||[0,0];shake=v.sh||0;
+    const old=rows;rows=(v.rw||[]).map(([g,h,n],i)=>({g,h,n,t:old[i]?old[i].t:T}));
+    cur=v.cu||empty();code=v.cd||[];
+    pops=(v.p||[]).map(([txt,c,x,y,t,big])=>({txt,c,x,y,t,big:!!big}));
+  },
+  onEv:v=>{if(Array.isArray(v))doAct(1,v)},beep});
+setLook(localStorage.getItem('arcade-look')||localStorage.getItem('look-code')||'retro');
+cur=empty();resize();intro();loop();
+// number of players is shared by all games (localStorage arcade-two)
+try{if(localStorage.getItem('arcade-two')&&!two)mb.click()}catch(e){}
+NET.auto();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<!-- full screen: only the field and the controls; ⛶ top right to enter, the same button (left edge) to leave -->
+<style>
+#fsBtn{position:absolute;top:max(6px,env(safe-area-inset-top));right:50px;z-index:6;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85}
+#fsBtn .off{display:none}
+body.fs #fsBtn{position:fixed;top:50%;right:auto;left:2px;transform:translateY(-50%);min-width:30px;min-height:44px;border-radius:8px;background:rgba(0,0,0,.45);color:#fff;opacity:.7}
+body.fs #fsBtn .on{display:none}body.fs #fsBtn .off{display:block}
+body.fs h1,body.fs #bar,body.fs .back,body.fs .themeBtn{display:none!important}
+body.fs{padding:max(4px,env(safe-area-inset-top)) 4px max(4px,env(safe-area-inset-bottom))!important}
+body.fs #wrap{max-width:none!important}
+</style>
+<a id="fsBtn" href="#" role="button" aria-label="Full screen" title="Full screen" onclick="event.preventDefault();event.stopPropagation();arcadeFs(!document.body.classList.contains('fs'))"><svg class="on" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></a>
+<script>
+function arcadeFs(on){
+  document.body.classList.toggle('fs',on);
+  const d=document,el=d.documentElement;
+  try{if(on&&!d.fullscreenElement&&el.requestFullscreen)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+      else if(!on&&d.fullscreenElement)d.exitFullscreen().catch(()=>{})}catch(e){}
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('fs')});
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='f')arcadeFs(!document.body.classList.contains('fs'));else if(e.key==='Escape'&&document.body.classList.contains('fs'))arcadeFs(false)});
+</script>
+</body>
+</html>
