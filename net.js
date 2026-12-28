@@ -196,3 +196,21 @@ ArcadeNet.play = function (c) {
   o.auto = () => { const m = location.hash.match(/join=([A-Za-z0-9]{4})/); if (m) { o.set(true); o.join(m[1]) } };
   return o;
 };
+
+// Screen lock for every game: the page never scrolls, bounces or zooms, also with two fingers.
+// iPhone ignores user-scalable=no and overflow:hidden for this, so the browser gestures are stopped here.
+// Pointer events (the controls) keep working.
+(() => {
+  const st = document.createElement('style');
+  st.textContent = 'html,body{overflow:hidden;overscroll-behavior:none;touch-action:none}body{position:fixed;inset:0;width:100%}';
+  document.head.append(st);
+  const stop = e => { if (e.cancelable) e.preventDefault() };
+  document.addEventListener('touchmove', e => {
+    // one finger on a normal button, link or field: leave it alone, so a slightly moving tap still counts
+    if (e.touches.length === 1 && e.target.closest && e.target.closest('#bar,.opts,a,input')) return;
+    stop(e);
+  }, { passive: false });
+  for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, stop, { passive: false });
+  // the keyboard (game code field) can push the page up: put it back
+  document.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 50));
+})();
