@@ -359,6 +359,8 @@ function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',ret
 {const sl=localStorage.getItem('arcade-look');setLook(sl==='modern'?'comic':sl||localStorage.getItem('look-pong')||'retro')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused){togglePause();if(role==='guest')netTick(true)}});
 // ---------- online: two phones, one room (net.js). The host runs the game, the guest sends its paddle and sees itself at the bottom ----------
+// hold ↻ = restart with the same settings (net.js); online only the host can
+arcadeRestart(()=>state!=='ready'&&state!=='over'&&role!=='guest'&&(!online||peer),()=>{pb.textContent='Pause';start()});
 function go(){if(!online)return start();if(!peer)return;if(role==='guest')gIn.go++;else start()}
 function setOnline(v){
   if(online===v)return;online=v;if(!v)netLeave();

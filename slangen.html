@@ -182,8 +182,9 @@ function tick(){
   if(dead.some(Boolean))endRound(dead);
 }
 function endRound(dead){
-  beep(110,.5,'sawtooth',.07);state='between';
+  beep(110,.5,'sawtooth',.07);state='between';const was=S;
   setTimeout(()=>{
+    if(S!==was)return; // restarted in the meantime
     if(solo){
       saveScore('slangen',eaten+(eaten===1?' orb':' orbs')+' · '+LV[lv][0],eaten,'high');const rec=eaten>best;if(rec){best=eaten;try{localStorage.setItem('slangen-best',best)}catch(e){}}
       state='over';show(rec?'New record!':'Crash!',eaten+(eaten===1?' orb':' orbs')+' · record '+best,'Tap to play again');return;
@@ -407,6 +408,8 @@ const NET=ArcadeNet.play({game:'slangen',name:NAME,canvas:cv,flip:true,msg,show,
 resize();intro();requestAnimationFrame(loop);
 // number of players is shared by all games (localStorage arcade-two)
 try{if(localStorage.getItem('arcade-two')&&!two)mb.click()}catch(e){}
+// hold ↻ = restart with the same settings (net.js); online only the host can
+arcadeRestart(()=>state!=='ready'&&state!=='over'&&!NET.guest()&&(!NET.online||NET.peer),()=>{pb.textContent='Pause';start()});
 NET.auto();
 }
 </script>

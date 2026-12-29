@@ -196,8 +196,9 @@ function update(dt){
   if(!foes.some(f=>f.hp>0)){wave++;newWave();beep(660,.25,'triangle',.05,1320)}
 }
 function gameOver(){
-  state='between';
+  state='between';const was=ships;
   setTimeout(()=>{
+    if(ships!==was)return; // restarted in the meantime
     state='over';
     if(!two){
       const sc=ships[0].score,rec=sc>best;if(rec){best=sc;try{localStorage.setItem('sterren-best',best)}catch(e){}}
@@ -388,6 +389,8 @@ setLook(localStorage.getItem('arcade-look')||localStorage.getItem('look-sterren'
 resize();reset();requestAnimationFrame(loop);
 // number of players is shared by all games (localStorage arcade-two)
 try{if(localStorage.getItem('arcade-two')&&!two)mb.click()}catch(e){}
+// hold ↻ = restart with the same settings (net.js); online only the host can
+arcadeRestart(()=>state!=='ready'&&state!=='over'&&!NET.guest()&&(!NET.online||NET.peer),()=>{pb.textContent='Pause';start()});
 NET.auto();
 }
 </script>

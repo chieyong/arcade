@@ -207,20 +207,22 @@ function update(dt){
   if(left<=0)return cleared();
 }
 function caught(p,e){
+  const was=P; // a restart in the meantime makes a new P: then the old timer does nothing
   p.alive=false;p.lives--;p.back=1.6;pops.push({x:pos(p)[0],y:pos(p)[1],t:1,ring:1,c:COL[p.i]});
   beep(400,.6,'sawtooth',.06,60);
   if(!two){
     state='between';
-    setTimeout(()=>{if(state!=='between')return;if(p.lives<=0)return over();resetActors();state='play';wait=.8},1200);
+    setTimeout(()=>{if(state!=='between'||P!==was)return;if(p.lives<=0)return over();resetActors();state='play';wait=.8},1200);
     return;
   }
   e.mode='eyes';
-  if(P.every(q=>q.lives<=0)){state='between';setTimeout(over,1200)}
+  if(P.every(q=>q.lives<=0)){state='between';setTimeout(()=>{if(P===was)over()},1200)}
 }
 function cleared(){
+  const was=P;
   state='between';beep(880,.3,'triangle',.06,1760);
-  if(two){setTimeout(over,900);return}
-  setTimeout(()=>{state='level';show('Level '+level+' cleared!','Score '+P[0].score,'Tap for level '+(level+1))},900);
+  if(two){setTimeout(()=>{if(P===was)over()},900);return}
+  setTimeout(()=>{if(P!==was)return;state='level';show('Level '+level+' cleared!','Score '+P[0].score,'Tap for level '+(level+1))},900);
 }
 function over(){
   state='over';
@@ -453,6 +455,8 @@ setLook(localStorage.getItem('arcade-look')||localStorage.getItem('look-doolhof'
 resize();reset();requestAnimationFrame(loop);
 // number of players is shared by all games (localStorage arcade-two)
 try{if(localStorage.getItem('arcade-two')&&!two)mb.click()}catch(e){}
+// hold ↻ = restart with the same settings (net.js); online only the host can
+arcadeRestart(()=>state!=='ready'&&state!=='over'&&!NET.guest()&&(!NET.online||NET.peer),()=>{pb.textContent='Pause';start()});
 NET.auto();
 }
 </script>

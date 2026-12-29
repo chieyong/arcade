@@ -232,3 +232,40 @@ ArcadeNet.play = function (c) {
   };
   addEventListener('pointerup', first, true);
 })();
+
+// Restart button for every game: hold it (or the R key) to start all over with the same settings.
+// A short tap only shows "Hold to restart", so it never happens by accident.
+// can() = is there a game to restart, go() = restart it
+function arcadeRestart(can, go) {
+  const HOLD = 800, st = document.createElement('style');
+  st.textContent = '#rsBtn{position:absolute;top:max(6px,env(safe-area-inset-top));left:50px;z-index:6;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;opacity:.85;cursor:pointer;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}'
+    // full screen: a dark tab above the white exit tab
+    + 'body.fs #rsBtn{position:fixed;top:calc(38% - 86px);left:env(safe-area-inset-left);min-width:28px;min-height:44px;border-radius:0 12px 12px 0;background:#111;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.6)}'
+    + '#rsBtn[hidden]{display:none}'
+    + '#rsTip{position:absolute;left:0;top:calc(100% + 6px);padding:10px 14px;border-radius:10px;background:#111;color:#fff;box-shadow:0 0 0 2px #fff,0 2px 12px rgba(0,0,0,.5);font:700 15px system-ui,sans-serif;letter-spacing:0;white-space:nowrap;overflow:hidden;pointer-events:none}'
+    + 'body.fs #rsTip{left:calc(100% + 26px);top:50%;transform:translateY(-50%)}'
+    + '#rsTip[hidden]{display:none}#rsTip i{position:absolute;left:0;bottom:0;height:5px;width:0;background:#3df57a}';
+  const b = document.createElement('a'), tip = document.createElement('span'), bar = document.createElement('i');
+  b.id = 'rsBtn'; b.setAttribute('role', 'button'); b.setAttribute('aria-label', 'Hold to restart'); b.title = 'Hold to restart (R)'; b.hidden = true;
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4L20 9.2"/><path d="M20 4v5.2h-5.2"/></svg>';
+  tip.id = 'rsTip'; tip.hidden = true; tip.append('Hold to restart', bar); b.append(tip);
+  document.head.append(st); document.body.append(b);
+  let t0 = 0, raf = 0, hide = 0, sx = 0, sy = 0;
+  const frame = () => {
+    if (!can()) return stop();
+    const p = Math.min(1, (performance.now() - t0) / HOLD);
+    bar.style.width = p * 100 + '%';
+    if (p < 1) { raf = requestAnimationFrame(frame); return }
+    t0 = 0; tip.hidden = true; go();
+  };
+  const begin = () => { if (t0 || !can()) return; clearTimeout(hide); t0 = performance.now(); tip.hidden = false; raf = requestAnimationFrame(frame) };
+  const stop = () => { if (!t0) return; t0 = 0; cancelAnimationFrame(raf); bar.style.width = 0; hide = setTimeout(() => { tip.hidden = true }, 1200) };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); sx = e.clientX; sy = e.clientY; try { b.setPointerCapture(e.pointerId) } catch (x) {} begin() });
+  b.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - sx, e.clientY - sy) > 30) stop() }); // slid off: not meant
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, stop);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'INPUT') begin() });
+  addEventListener('keyup', e => { if (e.code === 'KeyR') stop() });
+  addEventListener('blur', stop);
+  setInterval(() => { const h = !can(); if (b.hidden !== h) b.hidden = h }, 200);
+}
