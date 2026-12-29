@@ -214,3 +214,21 @@ ArcadeNet.play = function (c) {
   // the keyboard (game code field) can push the page up: put it back
   document.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 50));
 })();
+
+// Every game opens in full screen (body.fs, see arcadeFs() in the game). The browser only allows its own
+// full screen after a tap, so on a phone the first tap asks for that too.
+(() => {
+  document.body.classList.add('fs');
+  const st = document.createElement('style');
+  // exit button: a solid white tab on the left edge, above the middle so it stays clear of the maze side exit
+  st.textContent = 'html body.fs #fsBtn{top:38%;left:env(safe-area-inset-left);min-width:28px;min-height:56px;border-radius:0 12px 12px 0;background:#fff;color:#111;opacity:1;box-shadow:0 0 0 2px #111,0 2px 10px rgba(0,0,0,.5)}'
+    + 'html body.fs #fsBtn .off{width:22px;height:22px;stroke-width:3}';
+  document.head.append(st);
+  const first = e => {
+    if (e.pointerType === 'mouse') return;
+    removeEventListener('pointerup', first, true);
+    if (e.target.closest && e.target.closest('#fsBtn')) return; // this tap leaves full screen
+    if (document.body.classList.contains('fs')) arcadeFs(true);
+  };
+  addEventListener('pointerup', first, true);
+})();
