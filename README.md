@@ -7,6 +7,7 @@ Classic games for the phone, for 1 player against the computer or 2 players on o
 - **Viper Clash** – two snakes in one field, with trail and solo modes, modern or retro look
 - **Shadow Maze** – eat the lights in a neon maze, dodge the Shades, use the side tunnels
 - **Star Sentry** – space shooter: hold back the waves, solo or taking turns
+- **Flash Tap** – reaction game: tap the tile that lights up before it goes out
 
 ## Lokaal draaien
 

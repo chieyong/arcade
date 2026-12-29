@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Flash Tap</title>
+<meta name="claude:search" content="A playable reaction game for the phone. A grid of empty tiles: one lights up for a moment and you tap it as fast as you can. Score as many hits as possible in 30 seconds solo, race a second player on the other half of the screen to ten points, or play online. Retro or neon look.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0d0826">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0826;--ink:#f2eeff;--p1:#39f0ff;--p2:#ff4fd8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#24124f 0%,var(--bg) 60%);color:var(--ink);font:16px/1.3 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:max(8px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>html.light{filter:invert(1) hue-rotate(180deg)}html.light body:not(.retro) canvas{filter:invert(1) hue-rotate(180deg)}</style>
+<script>
+// light/dark theme, shared by all games and the menu (localStorage arcade-theme); light = the page turned to light colours
+function arcadeTheme(t){try{if(t)localStorage.setItem('arcade-theme',t);t=localStorage.getItem('arcade-theme')}catch(e){}document.documentElement.classList.toggle('light',t==='light')}
+arcadeTheme();
+</script>
+</head>
+<body>
+<a class="back" href="./" aria-label="Exit" title="Exit" style="position:absolute;top:max(6px,env(safe-area-inset-top));left:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg></a>
+<a class="themeBtn" href="#" role="button" aria-label="Light or dark" title="Light / dark" onclick="event.preventDefault();event.stopPropagation();arcadeTheme(localStorage.getItem('arcade-theme')==='light'?'dark':'light')" style="position:absolute;top:max(6px,env(safe-area-inset-top));right:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></a>
+<style>
+h1{font:800 clamp(20px,6vw,30px)/1.1 Orbitron,system-ui,sans-serif;margin:4px 0 6px;letter-spacing:1px;color:#fff;text-shadow:0 0 6px var(--p1),0 0 18px var(--p2)}
+#wrap{flex:1;width:100%;max-width:700px;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .5s ease}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;pointer-events:none;padding:16px}
+#msg div{background:rgba(16,9,44,.94);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:18px 22px;display:grid;gap:8px;max-width:330px;box-shadow:0 0 30px rgba(255,79,216,.25)}
+#msg b{font:800 clamp(20px,6vw,28px)/1.15 Orbitron,system-ui,sans-serif}
+#msg span{font-size:15px}#msg small{font-size:13px;opacity:.7}
+#msg table{border-collapse:collapse;font:600 12px system-ui,sans-serif;margin:2px auto 0}
+#msg td,#msg th{padding:3px 4px;text-align:center;min-width:20px}
+#msg th{opacity:.6;font-weight:600}
+#msg td:first-child,#msg th:first-child{text-align:left;opacity:.8}
+#msg tr.p1 td{color:var(--p1)}#msg tr.p2 td{color:var(--p2)}
+#bar{display:flex;gap:8px;margin-top:6px;width:100%;max-width:480px}
+button{flex:1 1 0;font:600 clamp(13px,3.8vw,15px) system-ui,sans-serif;min-height:40px;padding:0 4px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
+.opts{pointer-events:auto;display:grid;gap:8px;margin-top:6px}
+.opts .row{display:flex;gap:4px;margin:0;align-items:center}
+.opts em{font:600 12px system-ui,sans-serif;font-style:normal;opacity:.7;width:52px;text-align:left;flex:none}
+.opts .row button{flex:1;min-height:36px;font-size:12px;padding:0 1px}
+.opts [aria-pressed=true]{background:#fff!important;color:var(--bg)!important}
+.opts .go{min-height:46px;font-size:17px;margin-top:2px;background:linear-gradient(90deg,#1fb8e0,#d43bbd);color:#fff}
+#msg div:has(.opts){width:min(330px,100%);padding:16px}
+body #msg div.opts,.retro #msg div.opts{background:none;border:0;box-shadow:none;padding:0;width:auto}
+/* retro look */
+body.retro{background:#000}
+.retro h1{font:400 clamp(12px,3.9vw,18px)/1.2 "Press Start 2P",monospace;margin:8px 0 8px;color:#ffd23f;text-shadow:3px 3px 0 #e6397a}
+.retro button{border:2px solid #fff;background:#000;color:#fff;border-radius:8px}
+.retro #msg div{background:rgba(0,0,0,.94);border:2px solid rgba(255,255,255,.5);border-radius:10px;box-shadow:none}
+.retro #msg b{font:400 clamp(13px,4.2vw,18px)/1.4 "Press Start 2P",monospace;color:#ffd23f}
+.retro .opts .go{background:#e6397a}
+</style>
+<h1>Flash Tap</h1>
+<div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
+<div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
+<script src="net.js"></script>
+<script>
+{
+// the canvas uses plain CSS pixels, so the grid always fills the screen
+const LVN=['Easy','Normal','Hard'];
+// level: columns, rows, how long a tile stays lit (ms; gets shorter during the game)
+const LV=[[3,5,1300],[4,7,1050],[5,9,900]];
+const TIME=30000,WIN=10,LIT2=1500,TIE=40;
+const GO='#2df07a',RGO='#00e040',BAD='#ff5c6e',PC=['#39f0ff','#ff4fd8'],RPC=['#00c8ff','#ff5c8a'];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
+let W=360,H=700,dpr=1,retro=false,two=false,lv=1,sound=true,state='ready',paused=false,ac=null;
+// one light: gap -> lit -> (2 players: res); rid changes with every light
+let phase='gap',rid=0,cell=-1,last=-1,litAt=0,t0=0,firstAt=0,taps=[null,null],res=null,resAt=0,overAt=0,endAt=0,pausedAt=0;
+let score=[0,0],hits=0,lights=0,sum=0,fastest=0,fx=[];
+const online=()=>NET.online,clock=()=>performance.now();
+const bestKey=()=>'flash-hits-'+lv,best=()=>{try{return+localStorage.getItem(bestKey())||0}catch(e){return 0}};
+function resize(){const r=wrap.getBoundingClientRect();dpr=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr}
+new ResizeObserver(()=>{resize();draw()}).observe(wrap);
+function tone(f,t=.05,type='triangle',v=.08){
+  if(!sound)return;
+  try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}
+}
+// beep = both phones, tone = this phone only (a tap must not give the other player a hint)
+function beep(...a){NET.rec(a);tone(...a)}
+const tune=(a,d=90)=>a.forEach((f,i)=>setTimeout(()=>beep(f,.12,'square',.05),i*d));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+// ---------- grid: solo one big grid, 2 players 3 x 3 on each half (seen from its own player) ----------
+const PAD=34; // side margin, so a tile is never under the exit tab
+function grid(){
+  const c=two?3:LV[lv][0],r=two?3:LV[lv][1],top=two?50:78,h=(two?H/2:H)-top-12,gap=two?8:retro?6:8;
+  const s=Math.min((W-PAD*2-gap*(c-1))/c,(h-gap*(r-1))/r);
+  return{c,r,s,gap,x:(W-s*c-gap*(c-1))/2,y:top+(h-s*r-gap*(r-1))/2};
+}
+const pos=(g,i)=>[g.x+(i%g.c)*(g.s+g.gap),g.y+(i/g.c|0)*(g.s+g.gap)];
+function cellAt(x,y){const g=grid(),u=g.s+g.gap,i=Math.floor((x-g.x+g.gap/2)/u),j=Math.floor((y-g.y+g.gap/2)/u);return i>=0&&i<g.c&&j>=0&&j<g.r?j*g.c+i:-1}
+// ---------- lights ----------
+function arm(wait){
+  rid++;phase='gap';taps=[null,null];res=null;firstAt=0;t0=0;last=cell;
+  const g=grid(),n=g.c*g.r;do cell=Math.random()*n|0;while(cell===last);
+  litAt=clock()+wait;
+}
+const litFor=()=>two?LIT2:LV[lv][2]*(1-.35*Math.min(1,Math.max(0,1-(endAt-clock())/TIME)));
+function start(){score=[0,0];hits=lights=sum=fastest=0;fx=[];state='play';paused=false;pb.textContent='Pause';msg.innerHTML='';endAt=clock()+900+TIME;beep(520,.15);arm(900)}
+const mark=(p,i,k,ms)=>fx.push({p,i,k,ms,at:clock()});
+// player p taps tile i; at = moment of the touch. Online each phone measures its own time, so the connection does not matter
+function hit(p,at,i){
+  if(state!=='play'||paused||i<0)return;
+  const ms=Math.max(1,Math.round(at-t0));
+  if(!two){
+    if(phase!=='lit'||!t0)return;
+    if(i===cell){hits++;score[0]++;sum+=ms;if(!fastest||ms<fastest)fastest=ms;mark(0,i,'hit',ms);tone(620+Math.min(12,hits%13)*30,.08);arm(rnd(120,420))}
+    else if(!(i===last&&ms<250)){score[0]=Math.max(0,score[0]-1);mark(0,i,'bad');tone(150,.12,'square',.05)} // just too late on the previous tile is no mistake
+    return;
+  }
+  if(phase==='res'){ // the slower player still gets to see a time
+    if(!online()&&res&&i===cell&&!taps[p]&&res.t[p]==null&&ms<LIT2)res.t[p]=ms;
+    return;
+  }
+  if(phase!=='lit'||!t0||taps[p])return;
+  if(i===cell){taps[p]={ms};tone(880,.07,'square',.06)}else{taps[p]={e:1};mark(p,i,'bad');tone(150,.12,'square',.05)}
+  if(!firstAt&&taps[p].ms)firstAt=clock();
+  if(NET.guest())NET.ev([rid,taps[p].ms||-1]);
+}
+function update(ts){
+  if(state!=='play'||paused)return;
+  if(NET.guest()){
+    if(phase==='lit'&&!t0)t0=ts;
+    if(phase==='lit'&&!taps[1]&&ts-t0>LIT2){taps[1]={o:1};NET.ev([rid,-2])}
+    return;
+  }
+  if(!two&&ts>=endAt)return finish();
+  if(phase==='gap'){if(ts>=litAt){phase='lit';t0=ts;lights++}return}
+  if(phase==='res'){if(ts-resAt>1000){if(Math.max(...score)>=WIN)finish();else arm(rnd(400,1600))}return}
+  const since=ts-t0;
+  if(!two){if(since>litFor()){mark(0,cell,'gone');tone(200,.06,'sine',.05);arm(rnd(120,420))}return}
+  const[a,b]=taps;
+  if(online()){
+    if(!a&&since>LIT2)taps[0]={o:1};
+    if(!b&&since>LIT2+2000)taps[1]={o:1};
+    if(taps[0]&&taps[1])settle();
+  }else if(firstAt?clock()-firstAt>TIE:a&&b||since>LIT2)settle(); // wait a moment: two fingers can land in the same frame
+}
+function settle(){
+  const t=taps.map(v=>v&&v.ms||null),e=taps.map(v=>!!(v&&v.e)),m=t.map(v=>v||Infinity);
+  const w=m[0]===m[1]?-1:m[0]<m[1]?0:1;
+  phase='res';resAt=clock();res={w,e,t};
+  if(w>=0){score[w]++;if(!fastest||m[w]<fastest)fastest=m[w];beep(w?784:660,.12);setTimeout(()=>beep(w?1047:880,.12),90)}else beep(220,.15);
+}
+function finish(){
+  state='over';overAt=clock();
+  if(!two){
+    const s=score[0],avg=hits?Math.round(sum/hits):0,old=best(),rec=s>old;
+    if(rec)try{localStorage.setItem(bestKey(),s)}catch(e){}
+    const pt=s+(s===1?' point':' points');
+    saveScore('flash',pt+(avg?' · average '+avg+' ms':'')+' · '+LVN[lv],s,'high');
+    show(rec?'New record: '+s+'!':pt,'Hit '+hits+' of '+lights+(avg?' · average '+avg+' ms':''),(old&&!rec?'Record: '+old+' · tap':'Tap')+' to play again');
+    tune(rec?[523,659,784,1047]:[523,440]);
+  }else{
+    const w=score[0]>score[1]?0:1;
+    saveScore('flash','Player 1 '+score[0]+' – '+score[1]+' Player 2'+(fastest?' · fastest '+fastest+' ms':''),Math.max(...score),'match');
+    show('Player '+(w+1)+' wins!',score[0]+' – '+score[1]+(fastest?' · fastest tap '+fastest+' ms':''),'Tap for a rematch');
+    tune([523,659,784,1047],110);
+  }
+}
+// ---------- drawing ----------
+const font=px=>retro?Math.round(px*.68)+'px "Press Start 2P",monospace':'800 '+px+'px Orbitron,system-ui,sans-serif';
+function text(t,x,y,px,c,al='center',max=W-40){
+  ctx.font=font(px);const w=ctx.measureText(t).width;if(w>max)ctx.font=font(px*max/w);
+  ctx.textAlign=al;ctx.textBaseline='middle';ctx.fillStyle=c;ctx.fillText(t,x,y);
+}
+const glow=(c,b)=>{ctx.shadowColor=c;ctx.shadowBlur=retro||reduce?0:b};
+function box(x,y,s,fill,edge){
+  if(retro){if(fill){ctx.fillStyle=fill;ctx.fillRect(x,y,s,s)}if(edge){ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.strokeRect(x+1.5,y+1.5,s-3,s-3)}return}
+  ctx.beginPath();ctx.roundRect(x+1,y+1,s-2,s-2,s*.18);if(fill){ctx.fillStyle=fill;ctx.fill()}ctx.shadowBlur=0;if(edge){ctx.strokeStyle=edge;ctx.lineWidth=2;ctx.stroke()}
+}
+function tiles(p){
+  const g=grid(),n=g.c*g.r,now=clock(),col=two?(retro?RPC:PC)[p]:retro?RGO:GO,go=retro?RGO:GO;
+  for(let i=0;i<n;i++){const[x,y]=pos(g,i);box(x,y,g.s,retro?'#0c0c0c':'rgba(255,255,255,.05)',retro?'#4a4a4a':'rgba(160,140,255,.32)')}
+  for(const f of fx){ // fading marks: hit, wrong tile, gone out
+    if(f.p!==p)continue;const[x,y]=pos(g,f.i),k=1-(now-f.at)/550;if(k<=0||f.i>=n)continue;
+    ctx.globalAlpha=Math.min(1,k*1.6);
+    if(f.k==='hit'){box(x,y,g.s,retro?'#063':'rgba(45,240,122,.28)',go);text(String(f.ms),x+g.s/2,y+g.s/2,Math.min(22,g.s*.3),'#fff','center',g.s-8)}
+    else{const c=f.k==='bad'?BAD:retro?'#888':'rgba(255,255,255,.5)';box(x,y,g.s,f.k==='bad'?(retro?'#500':'rgba(255,92,110,.3)'):'',c);if(f.k==='bad')text(two?'✕':'-1',x+g.s/2,y+g.s/2,g.s*.34,'#fff')}
+    ctx.globalAlpha=1;
+  }
+  if(state!=='play'||paused||cell<0||cell>=n)return;
+  const[x,y]=pos(g,cell);
+  if(phase==='lit'&&(two||t0)){
+    const mine=!two||!online()||p===(NET.guest()?1:0),t=mine?taps[p]:null;
+    if(t&&t.ms){box(x,y,g.s,'',go);text(t.ms+'',x+g.s/2,y+g.s/2,g.s*.28,go,'center',g.s-10)}
+    else if(t)box(x,y,g.s,'',go);
+    else{glow(go,28);box(x,y,g.s,go,'#fff')}
+  }else if(phase==='res'&&res){
+    const won=res.w===p,ms=res.t[p],off=retro?'#888':'rgba(255,255,255,.55)';
+    if(won)glow(col,22);box(x,y,g.s,won?col:'',won?'#fff':off);
+    if(ms)text(ms+'',x+g.s/2,y+g.s/2-(won?g.s*.12:0),g.s*.28,won?'#10082a':off,'center',g.s-10);
+    if(won)text('+1',x+g.s/2,y+g.s*.7,g.s*.22,'#10082a');
+  }
+}
+function back(y,h,edge){
+  if(retro){ctx.fillStyle='#000';ctx.fillRect(0,y,W,h);ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.strokeRect(1.5,y+1.5,W-3,h-3);return}
+  ctx.beginPath();ctx.roundRect(2,y+2,W-4,h-4,24);const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#1d1150');g.addColorStop(1,'#0d0826');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=2;ctx.stroke();
+}
+function drawSolo(){
+  back(0,H,retro?'#fff':'rgba(120,90,255,.45)');
+  const left=state==='play'?Math.max(0,Math.min(TIME,endAt-(paused?pausedAt:clock()))):state==='over'?0:TIME,b=best(),dim=retro?'#aaa':'rgba(255,255,255,.6)';
+  text(String(score[0]),W/2,32,34,retro?'#ffd23f':'#fff');
+  text(Math.ceil(left/1000)+' s',20,32,18,left<5000&&state==='play'?BAD:dim,'left');
+  text(b?'BEST '+b:LVN[lv].toUpperCase(),W-20,32,14,dim,'right');
+  const w=W-40;ctx.fillStyle=retro?'#222':'rgba(255,255,255,.1)';ctx.fillRect(20,58,w,6);ctx.fillStyle=left<5000?BAD:retro?RGO:GO;ctx.fillRect(20,58,w*left/TIME,6);
+  tiles(0);
+}
+// one half, seen from its own player: y=0 is the middle line, y=h the player's edge
+function drawHalf(p){
+  const h=H/2,c=(retro?RPC:PC)[p];
+  ctx.save();if(p){ctx.translate(W,h);ctx.rotate(Math.PI)}else ctx.translate(0,h);
+  back(2,h-2,c);
+  text('PLAYER '+(p+1),20,29,14,c,'left');text(score[p]+'/'+WIN,W-20,29,20,'#fff','right');
+  tiles(p);
+  ctx.restore();
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const n=clock();fx=fx.filter(f=>n-f.at<550);
+  if(two){drawHalf(1);drawHalf(0)}else drawSolo();
+}
+function loop(ts){update(ts);NET.tick();draw();requestAnimationFrame(loop)}
+function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
+function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
+// score history, shown in the menu under Scores: game, text, value to rank by, date and time
+function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
+function intro(){
+  if(NET.online)return NET.card();
+  const b=best();
+  show('Flash Tap',two?'Be the first to tap the lit tile':'Tap the lit tile before it goes out',two?'First to '+WIN+' · wrong tile = you sit this one out':'30 seconds · wrong tile = -1'+(b?' · record '+b:''));
+  choices([...allRows(),['Look',[['Retro',retro,()=>setLook('retro')],['Modern',!retro,()=>setLook('modern')]]]],()=>{if(state!=='play')start()});
+}
+function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);try{localStorage.setItem('look-flash',v);localStorage.setItem('arcade-look',v==='comic'?'modern':v)}catch(e){}}
+// start card: pick the options before each game
+function choices(rows,go){
+  const card=msg.querySelector('div')||msg,box=document.createElement('div');box.className='opts';
+  for(const[label,items]of rows){
+    const row=document.createElement('p');row.className='row';const l=document.createElement('em');l.textContent=label;row.append(l);
+    items.forEach(([t,on,fn])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();intro()};row.append(b)});
+    box.append(row);
+  }
+  const g=document.createElement('button');g.className='go';g.textContent='Start ▶';g.onclick=go;box.append(g);
+  box.addEventListener('pointerdown',e=>e.stopPropagation());
+  card.append(box);
+}
+function allRows(){
+  const r=[['Players',[['1',!two&&!NET.online,()=>{NET.set(false);if(two)mb.click()}],['2',two&&!NET.online,()=>{NET.set(false);if(!two)mb.click()}],['Online',NET.online,()=>NET.set(true)]]]];
+  if(!two&&!NET.online)r.push(['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]);
+  return r;
+}
+// ---------- input: tap a tile (2 players: on your own half) ----------
+function tapAction(){
+  if(state==='over'&&clock()-overAt<700)return true; // a late tap must not start the next game
+  if(NET.guest()){if(state!=='play'||paused){NET.go();return true}return false}
+  if(NET.online&&!NET.peer)return true;
+  if(state!=='play'){start();return true}
+  if(paused){togglePause();return true}
+  return false;
+}
+const when=e=>{const n=clock();return e.timeStamp>n-1000&&e.timeStamp<=n?e.timeStamp:n}; // the moment of the touch itself
+wrap.addEventListener('pointerdown',e=>{
+  if(tapAction())return;
+  const r=wrap.getBoundingClientRect();let x=e.clientX-r.left,y=e.clientY-r.top;
+  if(!two)return hit(0,when(e),cellAt(x,y));
+  if(NET.guest()){x=W-x;y=H-y}
+  const p=y<H/2?1:0;if(NET.online&&p!==(NET.guest()?1:0))return;
+  hit(p,when(e),p?cellAt(W-x,H/2-y):cellAt(x,y-H/2));
+});
+// keyboard: Space or Enter starts, P pauses
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.repeat)return;
+  if(e.code==='Space'||e.code==='Enter'){if(e.target.closest&&e.target.closest('button'))return;e.preventDefault();tapAction()}
+  if(e.code==='KeyP')togglePause();
+});
+const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
+// after a pause a new tile lights up, so nobody can miss it; the clock stands still
+function togglePause(){if(state!=='play')return;if(NET.guest()){NET.pz();return}paused=!paused;pb.textContent=paused?'Resume':'Pause';if(paused){pausedAt=clock();show('Pause','','Tap to continue')}else{msg.innerHTML='';endAt+=clock()-pausedAt;if(phase==='res')resAt=clock();else arm(700)}}
+pb.onclick=togglePause;
+sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
+lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LVN[lv];reset()};
+function reset(){state='ready';paused=false;pb.textContent='Pause';score=[0,0];fastest=0;phase='gap';cell=-1;res=null;taps=[null,null];fx=[];intro()}
+mb.onclick=()=>{if(NET.online){NET.set(false);reset();return}two=!two;try{localStorage.setItem('arcade-two',two?'1':'')}catch(e){}mb.textContent=two?'2 players':'1 player';lb.style.display=two?'none':'';reset()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+// ---------- online: the host runs the rounds; the guest is player 2 and sends its own measured time ----------
+const NET=ArcadeNet.play({game:'flash',name:['Player 1 (blue)','Player 2 (pink)'],canvas:cv,flip:true,msg,show,choices,rows:allRows,
+  tap:tapAction,pause:f=>{if(f&&paused)return;togglePause()},playing:()=>state==='play',
+  setTwo:()=>{if(!two)mb.click()},reset,
+  layout:()=>{mb.textContent=NET.online?'Online':two?'2 players':'1 player';lb.style.display=two||NET.online?'none':''},
+  snap:()=>({st:state,pa:paused,id:rid,ph:phase,c:cell,sc:score,rs:res?[res.w,res.e.map(v=>v?1:0),res.t.map(v=>v==null?-1:v)]:0}),
+  apply:v=>{
+    if(v.id!==rid){rid=v.id;taps=[null,null];t0=0}
+    if(v.ph==='lit'&&phase!=='lit')t0=0; // measured from the first frame that is lit on this phone
+    state=v.st;paused=!!v.pa;pb.textContent=paused?'Resume':'Pause';phase=v.ph;cell=v.c;score=v.sc||[0,0];
+    res=v.rs?{w:v.rs[0],e:v.rs[1].map(Boolean),t:v.rs[2].map(x=>x<0?null:x)}:null;
+  },
+  onEv:v=>{if(Array.isArray(v)&&v[0]===rid&&state==='play'&&!paused&&phase!=='res'&&!taps[1])taps[1]=v[1]>0?{ms:+v[1]}:v[1]===-1?{e:1}:{o:1}},beep});
+setLook(localStorage.getItem('arcade-look')||localStorage.getItem('look-flash')||'retro');
+resize();intro();requestAnimationFrame(loop);
+// number of players is shared by all games (localStorage arcade-two)
+try{if(localStorage.getItem('arcade-two')&&!two)mb.click()}catch(e){}
+NET.auto();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<!-- full screen: only the field and the controls; ⛶ top right to enter, the same button (left edge) to leave -->
+<style>
+#fsBtn{position:absolute;top:max(6px,env(safe-area-inset-top));right:50px;z-index:6;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85}
+#fsBtn .off{display:none}
+body.fs #fsBtn{position:fixed;top:50%;right:auto;left:2px;transform:translateY(-50%);min-width:30px;min-height:44px;border-radius:8px;background:rgba(0,0,0,.45);color:#fff;opacity:.7}
+body.fs #fsBtn .on{display:none}body.fs #fsBtn .off{display:block}
+body.fs h1,body.fs #bar,body.fs .back,body.fs .themeBtn{display:none!important}
+body.fs{padding:max(4px,env(safe-area-inset-top)) 4px max(4px,env(safe-area-inset-bottom))!important}
+body.fs #wrap{max-width:none!important}
+</style>
+<a id="fsBtn" href="#" role="button" aria-label="Full screen" title="Full screen" onclick="event.preventDefault();event.stopPropagation();arcadeFs(!document.body.classList.contains('fs'))"><svg class="on" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></a>
+<script>
+function arcadeFs(on){
+  document.body.classList.toggle('fs',on);
+  const d=document,el=d.documentElement;
+  try{if(on&&!d.fullscreenElement&&el.requestFullscreen)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+      else if(!on&&d.fullscreenElement)d.exitFullscreen().catch(()=>{})}catch(e){}
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('fs')});
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='f')arcadeFs(!document.body.classList.contains('fs'));else if(e.key==='Escape'&&document.body.classList.contains('fs'))arcadeFs(false)});
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@ Elk spel speel je tegen de computer of met twee spelers op hetzelfde scherm.
 ## Structuur
 
 - `index.html` – startmenu "Arcade Cabinet" met een kaart per spel (lijst `games` in het script) en een korte intro-animatie bij openen (één keer per bezoek, blijft staan tot je op PRESS START klikt).
-- `pong.html` (Pong), `airhockey.html` (Air Hockey), `slangen.html` (Viper Clash), `doolhof.html` (Shadow Maze), `sterren.html` (Star Sentry), `golf.html` (Neon Putt, minigolf), `code.html` (Cipher Crack, code kraken) – elk spel is één zelfstandig HTML-bestand (HTML, CSS en JS samen), zonder build-stap.
+- `pong.html` (Pong), `airhockey.html` (Air Hockey), `slangen.html` (Viper Clash), `doolhof.html` (Shadow Maze), `sterren.html` (Star Sentry), `golf.html` (Neon Putt, minigolf), `code.html` (Cipher Crack, code kraken), `flash.html` (Flash Tap, reactiespel) – elk spel is één zelfstandig HTML-bestand (HTML, CSS en JS samen), zonder build-stap.
 - `manifest.webmanifest`, `sw.js`, `icons/` – installeerbaar op het beginscherm en offline speelbaar.
 - Hosting: Firebase Hosting (`firebase.json`, `.firebaserc`), geen build-stap, public = root. GitHub Actions deployt `main` live en zet bij elke PR een preview-link (secret `FIREBASE_SERVICE_ACCOUNT`).
 
@@ -46,9 +46,11 @@ Twee vingers tegelijk (2 spelers) moet op een echte telefoon worden getest.
 
 - **Cipher Crack:** code kraken (genre van het kleurcode-raadspel, eigen naam en uiterlijk). Geheime code van kleuren (elke kleur heeft ook een eigen tekentje), na elke poging rood = goede plek, wit = goede kleur, verkeerde plek (legenda bovenaan). Level: Easy 4 vakjes/12 pogingen, Normal 4/10, Hard 5/10. Startkaart ook `Colours` (6 of 8) en `Repeats` (Yes/No; No = geen dubbele kleuren), voor alle modi (`code-colours`, `code-repeats`; online telt de keuze van de host). 1 speler: computer maakt de code, record = minste pogingen per level + opties (`code-best-<level>-<kleuren>[-u]`). 2 spelers/online: na elkaar, eerst kraakt speler 1 een code helemaal, daarna speler 2 een andere code (de computer maakt de codes); klok per speler (⏱ bovenaan); minste pogingen wint, bij gelijk aantal de snelste tijd. Op één telefoon draait het veld naar wie aan de beurt is.
 
+- **Flash Tap:** reactiespel met een raster van lege vakken; één vak licht kort op en je tikt het zo snel mogelijk aan. 1 speler: 30 seconden, raak = +1, verkeerd vak = -1, het vak licht steeds korter op; record = meeste punten per level (`flash-hits-<level>`). Level: Easy 3×5, Normal 4×7, Hard 5×9 vakken, met steeds kortere tijd (lijst `LV`). 2 spelers/online: ieder 3×3 vakken op de eigen helft, hetzelfde vak (vanuit de speler gezien) licht tegelijk op, wie het eerst raakt krijgt het punt, eerst tot 10; verkeerd vak = die beurt niet meer meedoen. Online meet elke telefoon zijn eigen tijd, zodat de verbinding niet uitmaakt; tikgeluid klinkt alleen op de eigen telefoon. (Eerste versie, heel veld wordt groen met nepkleuren, wilde David niet.)
+
 ## Ideeën voor volgende spellen
 
-Breakout, Vier op een rij, Tanks (doolhof met kaatsende kogels), Reactiespel, een ruimteshooter die vooruit scrollt (Star Sentry is een vaste shooter).
+Breakout, Vier op een rij, Tanks (doolhof met kaatsende kogels), een ruimteshooter die vooruit scrollt (Star Sentry is een vaste shooter).
 
 Star Sentry speel je met 2 spelers tegelijk: twee schepen onderaan.
 
