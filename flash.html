@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Flash Tap</title>
+<meta name="claude:search" content="A playable reaction game for the phone. Wait for the field to turn green and tap as fast as you can; your time is shown in milliseconds. Play five rounds solo for a record, with two players each on their own half of one screen, or online. Fake colours try to trick you. Retro or neon look.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0d0826">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0826;--ink:#f2eeff;--p1:#39f0ff;--p2:#ff4fd8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#24124f 0%,var(--bg) 60%);color:var(--ink);font:16px/1.3 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:max(8px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>html.light{filter:invert(1) hue-rotate(180deg)}html.light body:not(.retro) canvas{filter:invert(1) hue-rotate(180deg)}</style>
+<script>
+// light/dark theme, shared by all games and the menu (localStorage arcade-theme); light = the page turned to light colours
+function arcadeTheme(t){try{if(t)localStorage.setItem('arcade-theme',t);t=localStorage.getItem('arcade-theme')}catch(e){}document.documentElement.classList.toggle('light',t==='light')}
+arcadeTheme();
+</script>
+</head>
+<body>
+<a class="back" href="./" aria-label="Exit" title="Exit" style="position:absolute;top:max(6px,env(safe-area-inset-top));left:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg></a>
+<a class="themeBtn" href="#" role="button" aria-label="Light or dark" title="Light / dark" onclick="event.preventDefault();event.stopPropagation();arcadeTheme(localStorage.getItem('arcade-theme')==='light'?'dark':'light')" style="position:absolute;top:max(6px,env(safe-area-inset-top));right:8px;z-index:5;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></a>
+<style>
+h1{font:800 clamp(20px,6vw,30px)/1.1 Orbitron,system-ui,sans-serif;margin:4px 0 6px;letter-spacing:1px;color:#fff;text-shadow:0 0 6px var(--p1),0 0 18px var(--p2)}
+#wrap{flex:1;width:100%;max-width:700px;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .5s ease}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;pointer-events:none;padding:16px}
+#msg div{background:rgba(16,9,44,.94);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:18px 22px;display:grid;gap:8px;max-width:330px;box-shadow:0 0 30px rgba(255,79,216,.25)}
+#msg b{font:800 clamp(20px,6vw,28px)/1.15 Orbitron,system-ui,sans-serif}
+#msg span{font-size:15px}#msg small{font-size:13px;opacity:.7}
+#msg table{border-collapse:collapse;font:600 12px system-ui,sans-serif;margin:2px auto 0}
+#msg td,#msg th{padding:3px 4px;text-align:center;min-width:20px}
+#msg th{opacity:.6;font-weight:600}
+#msg td:first-child,#msg th:first-child{text-align:left;opacity:.8}
+#msg tr.p1 td{color:var(--p1)}#msg tr.p2 td{color:var(--p2)}
+#bar{display:flex;gap:8px;margin-top:6px;width:100%;max-width:480px}
+button{flex:1 1 0;font:600 clamp(13px,3.8vw,15px) system-ui,sans-serif;min-height:40px;padding:0 4px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
+.opts{pointer-events:auto;display:grid;gap:8px;margin-top:6px}
+.opts .row{display:flex;gap:4px;margin:0;align-items:center}
+.opts em{font:600 12px system-ui,sans-serif;font-style:normal;opacity:.7;width:52px;text-align:left;flex:none}
+.opts .row button{flex:1;min-height:36px;font-size:12px;padding:0 1px}
+.opts [aria-pressed=true]{background:#fff!important;color:var(--bg)!important}
+.opts .go{min-height:46px;font-size:17px;margin-top:2px;background:linear-gradient(90deg,#1fb8e0,#d43bbd);color:#fff}
+#msg div:has(.opts){width:min(330px,100%);padding:16px}
+body #msg div.opts,.retro #msg div.opts{background:none;border:0;box-shadow:none;padding:0;width:auto}
+/* retro look */
+body.retro{background:#000}
+.retro h1{font:400 clamp(12px,3.9vw,18px)/1.2 "Press Start 2P",monospace;margin:8px 0 8px;color:#ffd23f;text-shadow:3px 3px 0 #e6397a}
+.retro button{border:2px solid #fff;background:#000;color:#fff;border-radius:8px}
+.retro #msg div{background:rgba(0,0,0,.94);border:2px solid rgba(255,255,255,.5);border-radius:10px;box-shadow:none}
+.retro #msg b{font:400 clamp(13px,4.2vw,18px)/1.4 "Press Start 2P",monospace;color:#ffd23f}
+.retro .opts .go{background:#e6397a}
+</style>
+<h1>Flash Tap</h1>
+<div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
+<div id="bar"><button id="mode">1 player</button><button id="lvl">Normal</button><button id="snd">Sound</button><button id="pause">Pause</button></div>
+<script src="net.js"></script>
+<script>
+{
+// the canvas uses plain CSS pixels, so the field always fills the whole screen
+const LVN=['Easy','Normal','Hard'],LVI=['The whole field turns green','Watch out for fake colours','Hit the small green target, skip the fakes'];
+const ROUNDS=5,WIN=5,LIMIT=1500,MIN=100,TIE=40; // MIN: faster than 100 ms is a guess, not a reaction
+const GO='#2df07a',RGO='#00e040',FAKE=['#ff9a2e','#39a8ff','#ff4fd8'],PC=['#39f0ff','#ff4fd8'],RPC=['#00c8ff','#ff5c8a'];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
+let W=360,H=700,dpr=1,retro=false,two=false,lv=1,sound=true,state='ready',paused=false,ac=null;
+let fakes=false;try{fakes=localStorage.getItem('flash-fakes')==='yes'}catch(e){}
+// one round: wait -> (fake -> wait)* -> go -> res; rid changes with every (re)started round
+let phase='wait',rid=0,plan=[],fc=0,spot=[.5,.5],t0=0,armedAt=0,firstAt=0,taps=[null,null],res=null,resAt=0,overAt=0;
+let score=[0,0],times=[],fastest=0,ripples=[];
+const online=()=>NET.online,clock=()=>performance.now();
+const useFakes=()=>two?fakes:lv>0,small=()=>!two&&lv===2;
+const bestKey=()=>'flash-best-'+lv,best=()=>{try{return+localStorage.getItem(bestKey())||0}catch(e){return 0}};
+function resize(){const r=wrap.getBoundingClientRect();dpr=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr}
+new ResizeObserver(()=>{resize();draw()}).observe(wrap);
+function tone(f,t=.05,type='triangle',v=.08){
+  if(!sound)return;
+  try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}
+}
+// beep = both phones, tone = this phone only (a tap must not give the other player a hint)
+function beep(...a){NET.rec(a);tone(...a)}
+const tune=(a,d=90)=>a.forEach((f,i)=>setTimeout(()=>beep(f,.12,'square',.05),i*d));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+// ---------- rounds ----------
+function newSpot(){return[rnd(.2,.8),rnd(.2,.8)]}
+function arm(){
+  rid++;phase='wait';taps=[null,null];res=null;firstAt=0;armedAt=clock();plan=[];
+  let t=armedAt+rnd(500,900);
+  if(useFakes())for(let n=Math.random()*4|0;n>0;n--){
+    t+=rnd(600,1400);plan.push([t,'fake',Math.random()*FAKE.length|0,newSpot()]);
+    t+=550;plan.push([t,'wait',0,[.5,.5]]);
+  }
+  plan.push([t+rnd(700,3000),'go',0,newSpot()]);
+}
+function start(){score=[0,0];times=[];fastest=0;ripples=[];state='play';paused=false;pb.textContent='Pause';msg.innerHTML='';beep(520,.15);arm()}
+// a tap of player p; at = moment of the tap. Online each phone measures its own time, so the connection does not matter
+function hit(p,at,x,y){
+  if(state!=='play'||paused)return;
+  if(phase==='res'){ // the slower player still gets to see a time
+    if(two&&!online()&&res&&t0&&!res.e[p]&&res.t[p]==null&&at-t0<LIMIT)res.t[p]=Math.round(at-t0);
+    return;
+  }
+  if(taps[p]||at-armedAt<400)return;
+  if(x!=null&&!reduce)ripples.push({x,y,at});
+  let v;
+  if(phase==='go'&&t0&&at-t0>=MIN){
+    if(small()&&!(x!=null&&Math.hypot(x-spot[0]*W,y-spot[1]*H)<targetR()*1.25)){tone(160,.05,'square',.04);return}
+    v={ms:Math.min(LIMIT,Math.round(at-t0))};
+  }else v={e:1};
+  tone(v.e?140:880,.07,'square',.06);
+  taps[p]=v;if(!firstAt)firstAt=clock();
+  if(NET.guest())NET.ev([rid,v.e?-1:v.ms]);
+}
+function update(ts){
+  if(state!=='play'||paused)return;
+  if(NET.guest()){
+    if(phase==='go'&&!t0)t0=ts;
+    if(phase==='go'&&!taps[1]&&ts-t0>LIMIT){taps[1]={ms:LIMIT};NET.ev([rid,LIMIT])}
+    return;
+  }
+  if(phase==='res'){if(ts-resAt>(two?1900:1400))next();return}
+  const[a,b]=taps,since=phase==='go'?ts-t0:0;
+  if(!two){if(a)return settle();if(since>LIMIT){taps[0]={ms:LIMIT};return settle()}}
+  else if(online()){
+    if(a&&a.e||b&&b.e||a&&b)return settle();
+    if(!a&&since>LIMIT)taps[0]={ms:LIMIT};
+    if(!b&&since>LIMIT+2000)taps[1]={ms:LIMIT};
+  }else if(a||b?clock()-firstAt>TIE:since>LIMIT)return settle(); // wait a moment: two fingers can land in the same frame
+  while(plan.length&&ts>=plan[0][0]){
+    const s=plan.shift();phase=s[1];fc=s[2];spot=s[3];if(phase==='go')t0=ts;
+  }
+}
+function settle(){
+  const[a,b]=taps,e=[!!(a&&a.e),!!(b&&b.e)],t=[a&&a.ms!=null?a.ms:null,b&&b.ms!=null?b.ms:null];
+  if(phase!=='go')t0=0;
+  phase='res';resAt=clock();
+  if(!two){
+    times.push(e[0]?-1:t[0]);res={w:-1,e,t};
+    if(e[0]||t[0]>=LIMIT)beep(150,.25,'square',.06);else{beep(660,.1);if(!fastest||t[0]<fastest){fastest=t[0];setTimeout(()=>beep(990,.12),90)}}
+    return;
+  }
+  const m=t.map(v=>v==null||v>=LIMIT?Infinity:v);
+  let w=-1;
+  if(e[0]!==e[1])w=e[0]?1:0;
+  else if(!e[0]&&m[0]!==m[1])w=m[0]<m[1]?0:1;
+  res={w,e,t};
+  if(w>=0){score[w]++;if(m[w]<Infinity&&(!fastest||m[w]<fastest))fastest=m[w];beep(e[1-w]?150:660,.15,e[1-w]?'square':'triangle',.07);setTimeout(()=>beep(w?784:990,.12),110)}
+  else beep(220,.2);
+}
+function next(){
+  if(two?Math.max(...score)>=WIN:times.length>=ROUNDS)return finish();
+  arm();
+}
+function finish(){
+  state='over';overAt=clock();
+  if(!two){
+    const avg=Math.round(times.reduce((s,v)=>s+(v<0?LIMIT:v),0)/ROUNDS),ok=fastest>0,old=best(),rec=ok&&(!old||fastest<old);
+    if(rec)try{localStorage.setItem(bestKey(),fastest)}catch(e){}
+    saveScore('flash',(ok?fastest+' ms · average '+avg+' ms':'No good tap')+' · '+LVN[lv],ok?-fastest:-9999,'high');
+    show(rec?'New record!':ok?fastest+' ms':'Too jumpy!',ok?(rec?'Fastest: '+fastest+' ms · average ':'Your fastest tap · average ')+avg+' ms':'Wait for green, then tap',(old&&!rec?'Record: '+old+' ms · tap':'Tap')+' to play again');
+    if(rec)tune([523,659,784,1047]);
+  }else{
+    const w=score[0]>score[1]?0:1;
+    saveScore('flash','Player 1 '+score[0]+' – '+score[1]+' Player 2'+(fastest?' · fastest '+fastest+' ms':''),Math.max(...score),'match');
+    show('Player '+(w+1)+' wins!',score[0]+' – '+score[1]+(fastest?' · fastest tap '+fastest+' ms':''),'Tap for a rematch');
+    tune([523,659,784,1047],110);
+  }
+}
+// ---------- drawing ----------
+const targetR=()=>Math.max(30,Math.min(W,H)*.105);
+const font=(px,w=800)=>retro?Math.round(px*.68)+'px "Press Start 2P",monospace':w+' '+px+'px Orbitron,system-ui,sans-serif';
+function text(t,x,y,px,c,al='center'){
+  ctx.font=font(px);const max=W-40,w=ctx.measureText(t).width;if(w>max)ctx.font=font(px*max/w);
+  ctx.textAlign=al;ctx.textBaseline='middle';ctx.fillStyle=c;ctx.fillText(t,x,y);
+}
+const glow=(c,b)=>{ctx.shadowColor=c;ctx.shadowBlur=retro||reduce?0:b};
+// signs, so green also reads without colour: a bolt = tap, a cross = do not tap
+const PIX={bolt:['...##','..##.','.##..','#####','..##.','.##..','##...'],cross:['#...#','##.##','.###.','.###.','.###.','##.##','#...#']};
+function sign(k,x,y,s,c){
+  ctx.fillStyle=ctx.strokeStyle=c;
+  if(retro){const u=s/3.5;PIX[k].forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='#')ctx.fillRect(x+(i-2.5)*u,y+(j-3.5)*u,u+.5,u+.5)}));return}
+  ctx.beginPath();ctx.lineJoin=ctx.lineCap='round';
+  if(k==='bolt'){[[.3,-1],[-.6,.15],[-.05,.15],[-.3,1],[.6,-.2],[.05,-.2]].forEach(([a,b],i)=>ctx[i?'lineTo':'moveTo'](x+a*s,y+b*s));ctx.closePath();ctx.fill();ctx.lineWidth=s*.08;ctx.stroke()}
+  else{ctx.lineWidth=s*.26;ctx.moveTo(x-s*.55,y-s*.55);ctx.lineTo(x+s*.55,y+s*.55);ctx.moveTo(x+s*.55,y-s*.55);ctx.lineTo(x-s*.55,y+s*.55);ctx.stroke()}
+}
+function panel(x,y,w,h,fill,edge){
+  if(retro){ctx.fillStyle=fill||'#000';ctx.fillRect(x,y,w,h);ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.strokeRect(x+1.5,y+1.5,w-3,h-3);return}
+  ctx.beginPath();ctx.roundRect(x+2,y+2,w-4,h-4,24);
+  if(fill){glow(fill,24);ctx.fillStyle=fill}else{const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#1d1150');g.addColorStop(1,'#0d0826');ctx.fillStyle=g}
+  ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle=edge;ctx.lineWidth=2;ctx.stroke();
+}
+const word=ms=>ms>=LIMIT?'TOO SLOW':ms<200?'LIGHTNING!':ms<260?'VERY FAST':ms<340?'FAST':ms<450?'GOOD':'KEEP GOING';
+// the light in a field: waiting, fake colour or green
+function lamp(cx,cy,s){
+  if(phase==='go'){sign('bolt',cx,cy-s*.35,s,'#03240f');text('TAP!',cx,cy+s*1.15,s*.62,'#03240f')}
+  else if(phase==='fake')sign('cross',cx,cy,s*.8,'#1a1020');
+  else{
+    ctx.strokeStyle=retro?'#555':'rgba(255,255,255,.22)';ctx.lineWidth=retro?4:3;
+    if(retro)ctx.strokeRect(cx-s*.8,cy-s*.8,s*1.6,s*1.6);else{ctx.beginPath();ctx.arc(cx,cy,s*.9,0,7);ctx.stroke()}
+    text('WAIT…',cx,cy,s*.36,retro?'#aaa':'rgba(255,255,255,.65)');
+  }
+}
+const lit=()=>state!=='play'||paused?'':phase==='go'?(retro?RGO:GO):phase==='fake'?FAKE[fc]:'';
+function drawSolo(){
+  const L=lit(),sm=small(),full=sm?'':L,ink=full?'#03240f':'#fff',dim=full?'#03240f':retro?'#aaa':'rgba(255,255,255,.6)',s=Math.min(W*.24,H*.15),b=best();
+  panel(0,0,W,H,full,full||(retro?'#fff':'rgba(120,90,255,.45)'));
+  text('ROUND '+Math.min(times.length+(phase==='res'?0:1),ROUNDS)+'/'+ROUNDS,20,30,16,full?ink:retro?'#ffd23f':'#fff','left');
+  text(b?'BEST '+b+' ms':LVN[lv].toUpperCase(),W-20,30,16,dim,'right');
+  if(state==='play'&&phase==='res'&&res){
+    if(res.e[0]){text('TOO EARLY',W/2,H*.42,38,retro?'#ff5c5c':'#ff6b81');text('Counts as '+LIMIT+' ms',W/2,H*.42+46,17,dim)}
+    else{const ms=res.t[0];glow(GO,18);text(ms>=LIMIT?'–':ms+' ms',W/2,H*.42,58,retro?RGO:GO);ctx.shadowBlur=0;text(word(ms),W/2,H*.42+54,20,ink)}
+  }else if(state==='play'&&!paused){
+    if(sm&&L){
+      const x=spot[0]*W,y=spot[1]*H,r=targetR();
+      if(retro){ctx.fillStyle=L;ctx.fillRect(x-r,y-r,r*2,r*2)}else{glow(L,26);ctx.fillStyle=L;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.shadowBlur=0}
+      sign(phase==='go'?'bolt':'cross',x,y,r*.62,phase==='go'?'#03240f':'#1a1020');
+    }else lamp(W/2,H*.42,s);
+  }
+  // the five times
+  const gap=8,w=(W-40-gap*(ROUNDS-1))/ROUNDS,y=H-62;
+  for(let i=0;i<ROUNDS;i++){
+    const v=times[i],x=20+i*(w+gap),top=v>0&&v<LIMIT&&v===fastest;
+    ctx.fillStyle=full?'rgba(0,0,0,.18)':top?(retro?'#063':'rgba(45,240,122,.25)'):retro?'#1a1a1a':'rgba(255,255,255,.07)';
+    if(retro)ctx.fillRect(x,y,w,40);else{ctx.beginPath();ctx.roundRect(x,y,w,40,10);ctx.fill()}
+    if(v<0)sign('cross',x+w/2,y+20,9,full?ink:'#ff6b81');else text(v==null?'':v>=LIMIT?'–':String(v),x+w/2,y+21,16,full?ink:'#fff');
+  }
+}
+// one half, seen from its own player: y=0 is the middle line, y=h the player's edge
+function drawHalf(p){
+  const h=H/2,L=lit(),c=(retro?RPC:PC)[p],mine=online()?p===(NET.guest()?1:0):true,ink=L?'#03240f':'#fff',s=Math.min(W*.2,h*.2),cy=h*.52;
+  ctx.save();if(p){ctx.translate(W,h);ctx.rotate(Math.PI)}else ctx.translate(0,h);
+  panel(0,3,W,h-3,L,L||c);
+  // score: five steps along the middle line
+  for(let i=0;i<WIN;i++){
+    const x=W/2+(i-(WIN-1)/2)*30,on=i<score[p];ctx.fillStyle=on?(L?ink:c):L?'rgba(0,0,0,.2)':retro?'#333':'rgba(255,255,255,.14)';
+    if(retro)ctx.fillRect(x-9,23,18,18);else{ctx.beginPath();ctx.arc(x,32,9,0,7);ctx.fill()}
+  }
+  text('PLAYER '+(p+1),W/2,h-28,15,L?ink:c);
+  if(state==='play'&&phase==='res'&&res){
+    const won=res.w===p,e=res.e[p],ms=res.t[p],oe=res.e[1-p];
+    if(e)text('TOO EARLY',W/2,cy,32,retro?'#ff5c5c':'#ff6b81');
+    else if(ms!=null&&ms<LIMIT){if(won)glow(c,16);text(ms+' ms',W/2,cy,won?46:34,won?(retro?RGO:GO):retro?'#aaa':'rgba(255,255,255,.6)');ctx.shadowBlur=0}
+    else if(won)text('+1',W/2,cy,46,retro?RGO:GO);
+    text(won?(oe?'POINT! THE OTHER WAS TOO EARLY':'POINT!'):res.w<0?(e?'BOTH! AGAIN':ms==null||ms>=LIMIT?'TOO SLOW · AGAIN':'SAME TIME · AGAIN'):e?'POINT FOR THE OTHER':'TOO LATE',W/2,cy+44,15,won?'#fff':retro?'#aaa':'rgba(255,255,255,.7)');
+  }else if(state==='play'&&!paused){
+    const t=taps[p];
+    if(online()&&mine&&t)text(t.e?'TOO EARLY':t.ms+' ms',W/2,cy,38,ink);
+    else lamp(W/2,cy,s);
+  }
+  ctx.restore();
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  if(two){drawHalf(1);drawHalf(0)}else drawSolo();
+  const n=clock();ripples=ripples.filter(r=>n-r.at<350);
+  for(const r of ripples){const k=(n-r.at)/350;ctx.globalAlpha=Math.max(0,Math.min(1,1-k));ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(r.x,r.y,16+Math.max(0,k)*50,0,7);ctx.stroke()}
+  ctx.globalAlpha=1;
+}
+function loop(ts){update(ts);NET.tick();draw();requestAnimationFrame(loop)}
+function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
+function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
+// score history, shown in the menu under Scores: game, text, value to rank by, date and time
+function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('arcade-scores')||'[]');a.push({g,txt,val,kind,d:Date.now()});localStorage.setItem('arcade-scores',JSON.stringify(a.slice(-300)))}catch(e){}}
+function intro(){
+  if(NET.online)return NET.card();
+  const b=best();
+  show('Flash Tap',two?'Green? Be the first to tap your half':'Tap as soon as you see green',two?'First to '+WIN+' · too early = point for the other':LVI[lv]+(b?' · record '+b+' ms':''));
+  choices([...allRows(),['Look',[['Retro',retro,()=>setLook('retro')],['Modern',!retro,()=>setLook('modern')]]]],()=>{if(state!=='play')start()});
+}
+function setLook(v){retro=v==='retro';document.body.classList.toggle('retro',retro);try{localStorage.setItem('look-flash',v);localStorage.setItem('arcade-look',v==='comic'?'modern':v)}catch(e){}}
+// start card: pick the options before each game
+function choices(rows,go){
+  const card=msg.querySelector('div')||msg,box=document.createElement('div');box.className='opts';
+  for(const[label,items]of rows){
+    const row=document.createElement('p');row.className='row';const l=document.createElement('em');l.textContent=label;row.append(l);
+    items.forEach(([t,on,fn])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();intro()};row.append(b)});
+    box.append(row);
+  }
+  const g=document.createElement('button');g.className='go';g.textContent='Start ▶';g.onclick=go;box.append(g);
+  box.addEventListener('pointerdown',e=>e.stopPropagation());
+  card.append(box);
+}
+function setFakes(v){fakes=v;try{localStorage.setItem('flash-fakes',v?'yes':'no')}catch(e){}}
+// Level for 1 player; 2 players and online choose fake colours on or off (online the host's choice counts)
+function allRows(){
+  const r=[['Players',[['1',!two&&!NET.online,()=>{NET.set(false);if(two)mb.click()}],['2',two&&!NET.online,()=>{NET.set(false);if(!two)mb.click()}],['Online',NET.online,()=>NET.set(true)]]]];
+  r.push(two||NET.online?['Fakes',[['Off',!fakes,()=>setFakes(false)],['On',fakes,()=>setFakes(true)]]]:['Level',LVN.map((n,k)=>[n,lv===k,()=>{while(lv!==k)lb.click()}])]);
+  return r;
+}
+// ---------- input: tap the field (2 players: your own half; online: anywhere) ----------
+function tapAction(){
+  if(state==='over'&&clock()-overAt<700)return true; // a late tap must not start the next game
+  if(NET.guest()){if(state!=='play'||paused){NET.go();return true}return false}
+  if(NET.online&&!NET.peer)return true;
+  if(state!=='play'){start();return true}
+  if(paused){togglePause();return true}
+  return false;
+}
+const when=e=>{const n=clock();return e.timeStamp>n-1000&&e.timeStamp<=n?e.timeStamp:n}; // the moment of the touch itself
+wrap.addEventListener('pointerdown',e=>{
+  if(tapAction())return;
+  const r=wrap.getBoundingClientRect();let x=e.clientX-r.left,y=e.clientY-r.top;
+  if(NET.guest()){x=W-x;y=H-y}
+  hit(NET.guest()?1:two&&!NET.online&&y<H/2?1:0,when(e),x,y);
+});
+// keyboard: Space = player 1, Enter = player 2 (alone or online both work)
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.repeat)return;
+  if(e.code==='Space'||e.code==='Enter'){
+    if(e.target.closest&&e.target.closest('.opts'))return;
+    e.preventDefault();if(tapAction())return;
+    hit(NET.guest()?1:two&&!NET.online&&e.code==='Enter'?1:0,when(e));
+  }
+  if(e.code==='KeyP')togglePause();
+});
+const pb=document.getElementById('pause'),sb=document.getElementById('snd'),lb=document.getElementById('lvl'),mb=document.getElementById('mode');
+// after a pause the round starts again, so nobody can miss the green
+function togglePause(){if(state!=='play')return;if(NET.guest()){NET.pz();return}paused=!paused;pb.textContent=paused?'Resume':'Pause';if(paused)show('Pause','','Tap to continue');else{msg.innerHTML='';if(phase==='res')resAt=clock();else arm()}}
+pb.onclick=togglePause;
+sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
+lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LVN[lv];reset()};
+function reset(){state='ready';paused=false;pb.textContent='Pause';score=[0,0];times=[];fastest=0;phase='wait';res=null;taps=[null,null];plan=[];intro()}
+mb.onclick=()=>{if(NET.online){NET.set(false);reset();return}two=!two;try{localStorage.setItem('arcade-two',two?'1':'')}catch(e){}mb.textContent=two?'2 players':'1 player';lb.style.display=two?'none':'';reset()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+// ---------- online: the host runs the rounds; the guest is player 2 and sends its own measured time ----------
+const NET=ArcadeNet.play({game:'flash',name:['Player 1 (blue)','Player 2 (pink)'],canvas:cv,flip:true,msg,show,choices,rows:allRows,
+  tap:tapAction,pause:f=>{if(f&&paused)return;togglePause()},playing:()=>state==='play',
+  setTwo:()=>{if(!two)mb.click()},reset,
+  layout:()=>{mb.textContent=NET.online?'Online':two?'2 players':'1 player';lb.style.display=two||NET.online?'none':''},
+  snap:()=>({st:state,pa:paused,id:rid,ph:phase,fc,sc:score,rs:res?[res.w,res.e.map(v=>v?1:0),res.t.map(v=>v==null?-1:v)]:0}),
+  apply:v=>{
+    if(v.id!==rid){rid=v.id;taps=[null,null];t0=0;armedAt=clock()}
+    if(v.ph==='go'&&phase!=='go')t0=0; // measured from the first frame that is green on this phone
+    state=v.st;paused=!!v.pa;pb.textContent=paused?'Resume':'Pause';phase=v.ph;fc=v.fc||0;score=v.sc||[0,0];
+    res=v.rs?{w:v.rs[0],e:v.rs[1].map(Boolean),t:v.rs[2].map(x=>x<0?null:x)}:null;
+  },
+  onEv:v=>{if(Array.isArray(v)&&v[0]===rid&&state==='play'&&!paused&&phase!=='res'&&!taps[1])taps[1]=v[1]<0?{e:1}:{ms:Math.min(LIMIT,+v[1]||LIMIT)}},beep});
+setLook(localStorage.getItem('arcade-look')||localStorage.getItem('look-flash')||'retro');
+resize();intro();requestAnimationFrame(loop);
+// number of players is shared by all games (localStorage arcade-two)
+try{if(localStorage.getItem('arcade-two')&&!two)mb.click()}catch(e){}
+NET.auto();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<!-- full screen: only the field and the controls; ⛶ top right to enter, the same button (left edge) to leave -->
+<style>
+#fsBtn{position:absolute;top:max(6px,env(safe-area-inset-top));right:50px;z-index:6;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;opacity:.85}
+#fsBtn .off{display:none}
+body.fs #fsBtn{position:fixed;top:50%;right:auto;left:2px;transform:translateY(-50%);min-width:30px;min-height:44px;border-radius:8px;background:rgba(0,0,0,.45);color:#fff;opacity:.7}
+body.fs #fsBtn .on{display:none}body.fs #fsBtn .off{display:block}
+body.fs h1,body.fs #bar,body.fs .back,body.fs .themeBtn{display:none!important}
+body.fs{padding:max(4px,env(safe-area-inset-top)) 4px max(4px,env(safe-area-inset-bottom))!important}
+body.fs #wrap{max-width:none!important}
+</style>
+<a id="fsBtn" href="#" role="button" aria-label="Full screen" title="Full screen" onclick="event.preventDefault();event.stopPropagation();arcadeFs(!document.body.classList.contains('fs'))"><svg class="on" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></a>
+<script>
+function arcadeFs(on){
+  document.body.classList.toggle('fs',on);
+  const d=document,el=d.documentElement;
+  try{if(on&&!d.fullscreenElement&&el.requestFullscreen)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+      else if(!on&&d.fullscreenElement)d.exitFullscreen().catch(()=>{})}catch(e){}
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('fs')});
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='f')arcadeFs(!document.body.classList.contains('fs'));else if(e.key==='Escape'&&document.body.classList.contains('fs'))arcadeFs(false)});
+</script>
+</body>
+</html>
