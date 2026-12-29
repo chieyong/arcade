@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Cipher Crack</title>
-<meta name="claude:search" content="A playable code-breaking puzzle for the phone. Crack a secret code of colours in ten tries: after each guess, green shows how many are in the right spot and amber how many are the right colour in the wrong spot. Play solo against the computer for a record, with two players taking turns making and cracking codes on one screen, or online. Retro or neon look.">
+<meta name="claude:search" content="A playable code-breaking puzzle for the phone. Crack a secret code of colours in ten tries: after each guess, green shows how many are in the right spot and amber how many are the right colour in the wrong spot. Play solo against the computer for a record, with two players taking turns on one screen (fewest tries, then fastest time, wins), or online. Retro or neon look.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0d0826">
@@ -75,13 +75,14 @@ const HIT='#ff3048',NEAR='#ffffff';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
 let retro=false,two=false,lv=1,sound=true,state='ready',paused=false,scale=1,ox=0,oy=0,dpr=1,ac=null,T=0;
-// round: 0 or 1 (2 players: each makes one code); maker: -1 = computer, else the player who made the code
-let round=0,maker=-1,phase='guess',code=[],cur=[],rows=[],tries=[0,0],pops=[],endT=0,shake=0;
+// round: 0 or 1 (2 players: player 1 cracks a code, then player 2 cracks another); the computer makes every code
+// clock: time spent on the current code (ms); times: each player's time
+let clock=0,times=[0,0],lastF=0,round=0,maker=-1,phase='guess',code=[],cur=[],rows=[],tries=[0,0],pops=[],endT=0,shake=0;
 const P=()=>LV[two||NET.online?1:lv];
 let kc=+localStorage.getItem('code-colours')||6,rep=localStorage.getItem('code-repeats')!=='no';
 const N=()=>P()[1],K=()=>kc,MAX=()=>P()[2],REP=()=>rep;
 const bestKey=()=>'code-best-'+lv+'-'+kc+(rep?'':'-u');
-const guesser=()=>two?1-maker:0;
+const guesser=()=>two?round:0;
 const actor=()=>phase==='make'?maker:guesser();
 const me=()=>NET.online?(NET.guest()?1:0):actor();
 function resize(){
@@ -114,14 +115,10 @@ function judge(g,c){
 const empty=()=>Array(N()).fill(-1);
 function newRound(r){
   round=r;rows=[];cur=empty();endT=0;
-  if(two){
-    maker=r;phase='make';code=[];
-    const o=1-maker,flipO=!NET.online&&o===1;
-    pop('PLAYER '+(maker+1)+': MAKE A CODE',(retro?RPC:PC)[maker],W/2,H*.5,true);
-    if(!NET.online)pop('PLAYER '+(o+1)+': LOOK AWAY!',(retro?RPC:PC)[o],W/2,flipO?H*.38:H*.62,false,flipO);
-  }else{maker=-1;phase='guess';code=randomCode()}
+  maker=-1;phase='guess';code=randomCode();clock=0;
+  if(two)pop('PLAYER '+(r+1)+': CRACK IT!',(retro?RPC:PC)[r],W/2,H*.5,true);
 }
-function start(){tries=[0,0];pops=[];state='play';paused=false;msg.innerHTML='';newRound(0);beep(520,.15)}
+function start(){tries=[0,0];times=[0,0];pops=[];state='play';paused=false;msg.innerHTML='';newRound(0);beep(520,.15)}
 // actions: ['p',colour] pick, ['x',slot] clear a slot, ['b'] undo, ['ok'] check / lock the code
 function act(a){if(NET.guest())NET.ev(a);else doAct(me(),a)}
 function doAct(p,a){
@@ -150,7 +147,7 @@ function doAct(p,a){
     beep(260+h*120,.1,'sine',.1);if(h)setTimeout(()=>beep(520+h*80,.08,'sine',.08),90);
   }
 }
-const fmt=t=>t>MAX()?'✗':String(t);
+const fmt=t=>t>MAX()?'✗':String(t),mmss=ms=>{const t=Math.floor(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function roundEnd(ok){
   phase='end';endT=Date.now();const n=rows.length;
   if(ok){tune(n<=3?[523,659,784,1047,1319]:[523,659,784,1047]);pop(n===1?'FIRST TRY!':'CRACKED!','#3df57a',W/2,H*.5,true)}
@@ -158,8 +155,8 @@ function roundEnd(ok){
   const r=round;
   setTimeout(()=>{if(state!=='play'||round!==r||phase!=='end')return;
     if(!two)return finish(ok);
-    tries[guesser()]=ok?n:MAX()+1;
-    if(r===0){const g=guesser()+1;show('Round 1 done',ok?'Player '+g+' cracked it in '+n+(n===1?' try':' tries'):'Player '+g+' did not crack it','Now Player '+g+' makes a code · tap')}
+    tries[guesser()]=ok?n:MAX()+1;times[guesser()]=clock;
+    if(r===0)show('Player 1 done',ok?'Cracked in '+n+(n===1?' try':' tries')+' · '+mmss(clock):'Not cracked · '+mmss(clock),'Now Player 2 cracks a new code · tap');
     else finish();
   },reduce?300:1300);
 }
@@ -172,10 +169,12 @@ function finish(ok){
     if(ok)show(rec?'New record!':'Cracked!','In '+n+(n===1?' try':' tries')+' · '+cfg,rec?'Tap to play again':'Best: '+best+' · tap to play again');
     else show('Locked out','The code is shown at the top','Tap to try a new code');
   }else{
-    const a=tries[0],b=tries[1];
-    saveScore('code','Player 1 '+fmt(a)+' – '+fmt(b)+' Player 2 (tries)',-Math.min(a,b),'match');
-    show(a===b?'Draw!':'Player '+(a<b?1:2)+' wins!','Tries: Player 1 '+fmt(a)+' · Player 2 '+fmt(b),'Fewest tries wins · tap for a rematch');
-    if(a!==b)tune([523,659,784,1047],110);
+    // fewest tries wins; with the same number of tries the fastest time wins
+    const a=tries[0],b=tries[1],ta=Math.floor(times[0]/1000),tb=Math.floor(times[1]/1000),w=a!==b?(a<b?1:2):ta!==tb?(ta<tb?1:2):0;
+    const line=i=>'P'+(i+1)+': '+(tries[i]>MAX()?'not cracked':tries[i]+(tries[i]===1?' try':' tries'))+', '+mmss(times[i]);
+    saveScore('code','Player 1 '+fmt(a)+' ('+mmss(times[0])+') – '+fmt(b)+' ('+mmss(times[1])+') Player 2',-Math.min(a,b),'match');
+    show(w?'Player '+w+' wins!':'Draw!',line(0)+' · '+line(1),'Fewest tries wins, then the fastest · tap for a rematch');
+    if(w)tune([523,659,784,1047],110);
   }
 }
 // ---------- layout ----------
@@ -246,9 +245,10 @@ function drawBoard(){
     let best=0;try{best=+localStorage.getItem(bestKey())||0}catch(e){}
     hudText(LV[lv][0].toUpperCase()+(best?' · BEST '+best:''),W-20,26,retro?'#fff':'rgba(255,255,255,.6)','right');
   }else{
-    hudText('ROUND '+(round+1)+'/2',20,26,retro?'#ffd23f':'#fff','left');
-    const a=actor();if(state==='play')hudText('P'+(a+1)+(phase==='make'?' MAKES':' CRACKS'),W-20,26,pc[a],'right');
+    const g=guesser();hudText('P'+(g+1)+' · TRY '+Math.min(rows.length+(phase==='guess'?1:0),MAX())+'/'+MAX(),20,26,pc[g],'left');
+    if(round===1)hudText('P1 '+fmt(tries[0])+' · '+mmss(times[0]),W-20,26,retro?'#888':'rgba(255,255,255,.5)','right');
   }
+  if(state!=='ready'){ctx.font=retro?'12px "Press Start 2P",monospace':'800 16px Orbitron,sans-serif';hudText((retro?'':'⏱ ')+mmss(clock),W/2+(two?40:0),26,retro?'#fff':'rgba(255,255,255,.85)','center')}
   // legend, at the top
   ctx.font=retro?'9px "Press Start 2P",monospace':'600 13px system-ui,sans-serif';
   const lg=retro?'#ccc':'rgba(255,255,255,.75)',sq=(x,c)=>{if(retro){ctx.fillStyle=c;ctx.fillRect(x,47,12,12)}else{glow(c,6);circle(x+6,53,6,c);ctx.shadowBlur=0}};
@@ -318,7 +318,7 @@ function draw(){
   ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
   drawBoard();drawPops();
 }
-function loop(){if(!paused){T++;if(shake>0)shake--}NET.tick();draw();requestAnimationFrame(loop)}
+function loop(){const now=performance.now();if(!paused){T++;if(shake>0)shake--;if(state==='play'&&phase==='guess'&&!NET.guest())clock+=Math.min(250,now-(lastF||now))}lastF=now;NET.tick();draw();requestAnimationFrame(loop)}
 function el(t,s){const e=document.createElement(t);e.textContent=s;return e}
 function show(a,b,c){msg.innerHTML='';const d=document.createElement('div');d.append(el('b',a));if(b)d.append(el('span',b));if(c)d.append(el('small',c));msg.append(d)}
 // score history, shown in the menu under Scores: game, text, value to rank by, date and time
@@ -326,7 +326,7 @@ function saveScore(g,txt,val,kind){try{const a=JSON.parse(localStorage.getItem('
 function intro(){
   if(NET.online)return NET.card();
   let best=0;try{best=+localStorage.getItem(bestKey())||0}catch(e){}
-  show('Cipher Crack',two?'Take turns: one makes a secret code, the other cracks it':'Crack the secret colour code in '+MAX()+' tries','Red = right spot · white = right colour, wrong spot'+(two?'':best?' · best '+best:''));
+  show('Cipher Crack',two?'Player 1 cracks a code, then Player 2 cracks another':'Crack the secret colour code in '+MAX()+' tries','Red = right spot · white = right colour, wrong spot'+(two?' · fewest tries wins, then the fastest':best?' · best '+best:''));
   const rows=allRows();rows.push(['Look',[['Retro',retro,()=>setLook('retro')],['Modern',!retro,()=>setLook('modern')]]]);
   choices(rows,()=>{if(state!=='play')start()});
 }
@@ -386,7 +386,7 @@ function togglePause(){if(state!=='play')return;if(NET.guest()){NET.pz();return}
 pb.onclick=togglePause;
 sb.onclick=()=>{sound=!sound;sb.textContent=sound?'Sound':'Mute'};
 lb.onclick=()=>{lv=(lv+1)%3;lb.textContent=LV[lv][0];if(state!=='play'){cur=empty();intro()}};
-function reset(){state='ready';paused=false;pb.textContent='Pause';tries=[0,0];round=0;maker=-1;phase='guess';rows=[];code=[];cur=empty();pops=[];intro()}
+function reset(){state='ready';paused=false;pb.textContent='Pause';tries=[0,0];times=[0,0];clock=0;round=0;maker=-1;phase='guess';rows=[];code=[];cur=empty();pops=[];intro()}
 mb.onclick=()=>{if(NET.online){NET.set(false);reset();return}two=!two;try{localStorage.setItem('arcade-two',two?'1':'')}catch(e){}mb.textContent=two?'2 players':'1 player';lb.style.display=two?'none':'';reset()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 // ---------- online: the host plays "2 players"; the guest is player 2, sends its taps and draws what the host sends ----------
@@ -395,12 +395,12 @@ const NET=ArcadeNet.play({game:'code',name:['Player 1 (blue)','Player 2 (pink)']
   setTwo:()=>{if(!two)mb.click()},reset,
   layout:()=>{mb.textContent=NET.online?'Online':two?'2 players':'1 player';lb.style.display=two||NET.online?'none':''},
   // the guest only gets the code when it is theirs, or when the round is over
-  snap:()=>({k:kc,rp:rep?1:0,st:state,pa:paused,r:round,mk:maker,ph:phase,tr:tries,sh:shake,
+  snap:()=>({k:kc,rp:rep?1:0,st:state,pa:paused,r:round,mk:maker,ph:phase,tr:tries,tm:times,ck:Math.round(clock),sh:shake,
     rw:rows.map(r=>[r.g,r.h,r.n]),cu:phase==='make'&&maker===0?cur.map(v=>v<0?-1:9):cur,
     cd:maker===1||phase==='end'||state==='over'?code:0,p:pops.map(p=>[p.txt,p.c,Math.round(p.x),Math.round(p.y),p.t,p.big?1:0])}),
   apply:v=>{
     if(v.k)kc=v.k;rep=!!v.rp;
-    state=v.st;paused=!!v.pa;pb.textContent=paused?'Resume':'Pause';round=v.r;maker=v.mk;phase=v.ph;tries=v.tr||[0,0];shake=v.sh||0;
+    state=v.st;paused=!!v.pa;pb.textContent=paused?'Resume':'Pause';round=v.r;maker=v.mk;phase=v.ph;tries=v.tr||[0,0];times=v.tm||[0,0];clock=v.ck||0;shake=v.sh||0;
     const old=rows;rows=(v.rw||[]).map(([g,h,n],i)=>({g,h,n,t:old[i]?old[i].t:T}));
     cur=v.cu||empty();code=v.cd||[];
     pops=(v.p||[]).map(([txt,c,x,y,t,big])=>({txt,c,x,y,t,big:!!big}));
