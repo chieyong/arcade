@@ -433,6 +433,8 @@ setLook(localStorage.getItem('arcade-look')||localStorage.getItem('look-golf')||
 setupHole(0);pops=[];resize();intro();loop();
 // number of players is shared by all games (localStorage arcade-two)
 try{if(localStorage.getItem('arcade-two')&&!two)mb.click()}catch(e){}
+// hold ↻ = restart with the same settings (net.js); online only the host can
+arcadeRestart(()=>state!=='ready'&&state!=='over'&&!NET.guest()&&(!NET.online||NET.peer),()=>{pb.textContent='Pause';start()});
 NET.auto();
 }
 </script>
